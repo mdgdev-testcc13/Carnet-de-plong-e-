@@ -1,4 +1,6 @@
-import { Suspense } from 'react'
+import { Suspense, useEffect } from 'react'
+import { ErrorBoundary } from '../ErrorBoundary'
+import { prefetchPages } from '@/pageLoaders'
 import { Link, Outlet, useLocation } from 'react-router'
 import { BottomNav } from './BottomNav'
 import { Sidebar } from './Sidebar'
@@ -7,6 +9,8 @@ import { FullPageSpinner } from '../ui/Feedback'
 import { useUser } from '@/hooks/useAuth'
 import { useDisplayName } from '@/hooks/useProfile'
 import { useRealtimeSync } from '@/hooks/useRealtimeSync'
+import { useOutboxSync } from '@/hooks/useOutbox'
+import { OfflineBanner } from '../OfflineBanner'
 import { initials } from '@/lib/format'
 import { cn } from '../ui/cn'
 
@@ -20,11 +24,21 @@ export function AppLayout() {
   const focus = FOCUS_ROUTES.some((r) => r.test(pathname))
 
   useRealtimeSync(user.id)
+  useOutboxSync()
+
+  // Une fois connecté, charge les autres pages pendant que le réseau est là (usage hors ligne)
+  useEffect(() => {
+    const id = setTimeout(prefetchPages, 2500)
+    return () => clearTimeout(id)
+  }, [])
 
   return (
     <div className="flex min-h-dvh">
       <Sidebar />
       <div className="min-w-0 flex-1">
+        <div className="sticky top-0 z-40">
+          <OfflineBanner />
+        </div>
         {/* En-tête mobile */}
         {!focus && (
           <header className="sticky top-0 z-30 flex items-center justify-between bg-foam/85 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2 backdrop-blur-xl lg:hidden">
@@ -48,9 +62,11 @@ export function AppLayout() {
             focus ? 'pb-10 pt-[max(1rem,env(safe-area-inset-top))]' : 'pb-32 lg:pb-12',
           )}
         >
-          <Suspense fallback={<FullPageSpinner />}>
-            <Outlet />
-          </Suspense>
+          <ErrorBoundary key={pathname}>
+            <Suspense fallback={<FullPageSpinner />}>
+              <Outlet />
+            </Suspense>
+          </ErrorBoundary>
         </main>
       </div>
       {!focus && <BottomNav />}

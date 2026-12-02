@@ -1,6 +1,8 @@
 import { useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import {
+  Activity,
+  Wind,
   ArrowDown,
   ArrowLeft,
   Building2,
@@ -14,7 +16,13 @@ import {
   Trash2,
   Users,
 } from 'lucide-react'
-import { useDeleteDive, useDive, useDivePhotos, useDiveStamp } from '@/hooks/useDives'
+import { useDeleteDive, useDive, useDivePhotos, useDiveProfile, useDiveStamp } from '@/hooks/useDives'
+import { airConsumption } from '@/lib/consumption'
+import { countryFlag, countryName } from '@/lib/countries'
+import { speciesEmoji } from '@/lib/species'
+import { formatNumber } from '@/lib/format'
+import { ProfileChart } from '@/components/charts/ProfileChart'
+import { ValidationSection } from '@/components/ValidationSection'
 import { useSignedUrls } from '@/hooks/useSignedUrls'
 import { BUCKETS } from '@/lib/supabase'
 import { errorMessage } from '@/lib/errors'
@@ -43,6 +51,7 @@ export default function DiveDetailPage() {
   const toast = useToast()
   const { data: dive, isPending } = useDive(id)
   const photos = useDivePhotos(id)
+  const profile = useDiveProfile(id)
   const stamp = useDiveStamp(id)
   const deleteDive = useDeleteDive()
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -63,6 +72,7 @@ export default function DiveDetailPage() {
     )
   }
 
+  const sac = airConsumption(dive)
   const cover = photos.data?.[0]
   const coverUrl = cover ? photoUrls.data?.[cover.storage_path] : undefined
 
@@ -126,10 +136,10 @@ export default function DiveDetailPage() {
             <p className="text-sm font-bold tracking-wider text-lagoon-300 uppercase">Plongée n° {dive.dive_number}</p>
             <h1 className="mt-1 text-3xl leading-tight font-extrabold tracking-tight sm:text-4xl">{dive.site_name}</h1>
             <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[15px] text-white/80">
-              {dive.location && (
+              {(dive.location || dive.country_code) && (
                 <span className="inline-flex items-center gap-1">
-                  <MapPin className="size-4" aria-hidden />
-                  {dive.location}
+                  {dive.country_code ? <span aria-hidden>{countryFlag(dive.country_code)}</span> : <MapPin className="size-4" aria-hidden />}
+                  {dive.location || countryName(dive.country_code)}
                 </span>
               )}
               <span className="first-letter:uppercase">
@@ -141,10 +151,17 @@ export default function DiveDetailPage() {
       </header>
 
       {/* Indicateurs */}
-      <div className="grid grid-cols-3 gap-2.5">
+      <div className={sac ? 'grid grid-cols-2 gap-2.5 sm:grid-cols-4' : 'grid grid-cols-3 gap-2.5'}>
         <Metric icon={<ArrowDown className="size-4" />} label="Prof. max" value={formatDepth(dive.max_depth_m)} />
         <Metric icon={<Timer className="size-4" />} label="Durée" value={formatDuration(dive.duration_min)} />
         <Metric icon={<Clock className="size-4" />} label="Début" value={formatTime(dive.started_at)} />
+        {sac && (
+          <Metric
+            icon={<Wind className="size-4" />}
+            label={sac.estimated ? 'Conso. (estimée)' : 'Consommation'}
+            value={`${formatNumber(sac.litersPerMin)} L/min`}
+          />
+        )}
       </div>
 
       <div className="grid gap-5 lg:grid-cols-[1.5fr_1fr]">
@@ -162,6 +179,42 @@ export default function DiveDetailPage() {
               ) : (
                 <PhotoGallery photos={photos.data ?? []} urls={photoUrls.data} />
               )}
+            </section>
+          )}
+
+          {profile.data && profile.data.samples.length > 1 && (
+            <section>
+              <SectionTitle>
+                <span className="inline-flex items-center gap-1.5">
+                  <Activity className="size-4" aria-hidden /> Profil de plongée
+                </span>
+              </SectionTitle>
+              <div className="card p-4">
+                <ProfileChart samples={profile.data.samples} />
+                <p className="mt-1 text-xs text-slate-400">Source : {profile.data.source ?? 'ordinateur de plongée'}</p>
+              </div>
+            </section>
+          )}
+
+          {dive.species.length > 0 && (
+            <section>
+              <SectionTitle
+                action={
+                  <Link to="/aquarium" className="text-sm font-bold text-ocean-700 hover:underline">
+                    Aquarium
+                  </Link>
+                }
+              >
+                Faune observée
+              </SectionTitle>
+              <ul className="flex flex-wrap gap-2">
+                {dive.species.map((name) => (
+                  <li key={name} className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-sm font-semibold text-slate-800 shadow-sm ring-1 ring-slate-200">
+                    <span aria-hidden>{speciesEmoji(name)}</span>
+                    {name}
+                  </li>
+                ))}
+              </ul>
             </section>
           )}
 
@@ -203,6 +256,11 @@ export default function DiveDetailPage() {
                 </div>
               )}
             </Link>
+          </section>
+
+          <section>
+            <SectionTitle>Validation</SectionTitle>
+            <ValidationSection diveId={dive.id} />
           </section>
 
           <LocationSection dive={dive} />

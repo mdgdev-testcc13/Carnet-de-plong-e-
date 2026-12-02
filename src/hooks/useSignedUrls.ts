@@ -11,7 +11,8 @@ export function useSignedUrls(bucket: BucketName, paths: (string | null | undefi
     queryFn: () => signedUrls(bucket, clean),
     enabled: clean.length > 0,
     staleTime: 50 * 60_000,
-    gcTime: 55 * 60_000,
+    // Gardées hors ligne : le service worker sert alors les images déjà vues depuis son cache
+    gcTime: 7 * 24 * 3600 * 1000,
     refetchOnWindowFocus: false,
   })
 }

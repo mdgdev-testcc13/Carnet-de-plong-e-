@@ -1,11 +1,12 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router'
-import { QueryClientProvider } from '@tanstack/react-query'
+import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client'
 import '@fontsource-variable/plus-jakarta-sans'
 import '@fontsource/special-elite'
 import './index.css'
 import { queryClient } from '@/lib/queryClient'
+import { PERSIST_MAX_AGE, persister, shouldPersistQuery } from '@/lib/offline/persist'
 import { isSupabaseConfigured } from '@/lib/supabase'
 import { AuthProvider } from '@/hooks/useAuth'
 import { ToastProvider } from '@/components/ui/Toast'
@@ -18,7 +19,15 @@ const basename = import.meta.env.BASE_URL.replace(/\/$/, '') || '/'
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     {isSupabaseConfigured ? (
-      <QueryClientProvider client={queryClient}>
+      <PersistQueryClientProvider
+        client={queryClient}
+        persistOptions={{
+          persister,
+          maxAge: PERSIST_MAX_AGE,
+          buster: 'v2',
+          dehydrateOptions: { shouldDehydrateQuery: shouldPersistQuery },
+        }}
+      >
         <BrowserRouter basename={basename}>
           <ToastProvider>
             <AuthProvider>
@@ -26,7 +35,7 @@ createRoot(document.getElementById('root')!).render(
             </AuthProvider>
           </ToastProvider>
         </BrowserRouter>
-      </QueryClientProvider>
+      </PersistQueryClientProvider>
     ) : (
       <ConfigMissingPage />
     )}

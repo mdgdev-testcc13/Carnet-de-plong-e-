@@ -1,5 +1,8 @@
 import { Link } from 'react-router'
-import { ArrowDown, ChevronRight, Clock, Hash, Plus, Stamp, TriangleAlert } from 'lucide-react'
+import { ArrowDown, ChartColumn, ChevronRight, Clock, Fish, Hash, Map, Medal, Plus, Stamp, TriangleAlert } from 'lucide-react'
+import { useMemo } from 'react'
+import { evaluateBadges } from '@/lib/badges'
+import { buildAquarium } from '@/lib/species'
 import { useDisplayName } from '@/hooks/useProfile'
 import { useDiveStats } from '@/hooks/useStats'
 import { useDiveLog } from '@/hooks/useDives'
@@ -47,6 +50,16 @@ export default function DashboardPage() {
     .filter(({ status }) => status.kind === 'soon' || status.kind === 'expired')
 
   const s = stats.data
+  const extras = useMemo(() => {
+    const list = dives.data ?? []
+    const badges = evaluateBadges(list)
+    return {
+      sites: new Set(list.filter((d) => d.latitude !== null).map((d) => d.site_name.toLowerCase())).size,
+      countries: new Set(list.map((d) => d.country_code).filter(Boolean)).size,
+      species: buildAquarium(list).length,
+      badges: `${badges.filter((b) => b.earned).length}/${badges.length}`,
+    }
+  }, [dives.data])
   const { hours, minutes } = splitDuration(s?.total_minutes)
   const isEmpty = s && s.total_dives === 0
 
@@ -120,6 +133,16 @@ export default function DashboardPage() {
             className="max-lg:hidden"
           />
         </section>
+      )}
+
+      {/* Raccourcis */}
+      {!isEmpty && (
+        <nav aria-label="Raccourcis" className="grid grid-cols-4 gap-2 sm:gap-3">
+          <Shortcut to="/map" icon={<Map className="size-5" />} label="Carte" value={`${extras.sites} site${extras.sites > 1 ? 's' : ''}`} />
+          <Shortcut to="/stats" icon={<ChartColumn className="size-5" />} label="Stats" value={`${extras.countries} pays`} />
+          <Shortcut to="/aquarium" icon={<Fish className="size-5" />} label="Aquarium" value={`${extras.species} esp.`} />
+          <Shortcut to="/passport?tab=badges" icon={<Medal className="size-5" />} label="Badges" value={extras.badges} />
+        </nav>
       )}
 
       {/* Alertes documents */}
@@ -200,5 +223,15 @@ export default function DashboardPage() {
         </div>
       )}
     </div>
+  )
+}
+
+function Shortcut({ to, icon, label, value }: { to: string; icon: React.ReactNode; label: string; value: string }) {
+  return (
+    <Link to={to} className="card flex flex-col items-center gap-1 px-1 py-3 text-center transition hover:-translate-y-0.5 hover:shadow-lg">
+      <span className="grid size-9 place-items-center rounded-xl bg-ocean-50 text-ocean-600">{icon}</span>
+      <span className="text-[13px] font-bold text-slate-900">{label}</span>
+      <span className="text-[11px] text-slate-500 tabular-nums">{value}</span>
+    </Link>
   )
 }

@@ -1,5 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
+import { removeAllUserFiles } from '@/lib/storage'
+import { removeFromOutbox, listOutbox } from '@/lib/offline/outbox'
 import { qk, queryClient } from '@/lib/queryClient'
 import type { Profile } from '@/lib/types'
 import { useUser } from './useAuth'
@@ -24,7 +26,7 @@ export function useDisplayName(): string {
   return data?.display_name || meta?.display_name || meta?.full_name || user.email?.split('@')[0] || 'Plongeur'
 }
 
-type ProfileUpdate = Pick<Profile, 'display_name' | 'certification_level' | 'club'>
+type ProfileUpdate = Partial<Pick<Profile, 'display_name' | 'certification_level' | 'club' | 'email_reminders'>>
 
 export function useUpdateProfile() {
   const user = useUser()
@@ -35,5 +37,19 @@ export function useUpdateProfile() {
       return data
     },
     onSuccess: (data) => queryClient.setQueryData(qk.profile, data),
+  })
+}
+
+/** Suppression définitive du compte : fichiers, données (cascade SQL) puis session. */
+export function useDeleteAccount() {
+  const user = useUser()
+  return useMutation({
+    mutationFn: async () => {
+      await removeAllUserFiles(user.id)
+      const { error } = await supabase.rpc('delete_my_account')
+      if (error) throw error
+      for (const e of await listOutbox(user.id)) await removeFromOutbox(e.id)
+      await supabase.auth.signOut({ scope: 'local' })
+    },
   })
 }

@@ -1,6 +1,6 @@
 import { NavLink, Link } from 'react-router'
 import { LogOut, Plus } from 'lucide-react'
-import { NAV_ITEMS } from './nav'
+import { SIDEBAR_ITEMS } from './nav'
 import { Logo } from '../Brand'
 import { cn } from '../ui/cn'
 import { useAuth } from '@/hooks/useAuth'
@@ -32,7 +32,7 @@ export function Sidebar() {
       </Link>
 
       <nav aria-label="Navigation principale" className="mt-6 flex flex-col gap-1">
-        {NAV_ITEMS.map(({ to, label, icon: Icon, end }) => (
+        {SIDEBAR_ITEMS.map(({ to, label, icon: Icon, end }) => (
           <NavLink
             key={to}
             to={to}

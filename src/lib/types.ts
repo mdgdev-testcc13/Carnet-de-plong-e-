@@ -7,7 +7,7 @@ import type { Database } from './database.types'
 
 type Tables = Database['public']['Tables']
 
-export type TechnicalValue = string | number
+export type TechnicalValue = string | number | string[]
 export type TechnicalParams = Record<string, TechnicalValue>
 
 export type Dive = Omit<Tables['dives']['Row'], 'technical'> & {
@@ -69,4 +69,17 @@ export type DiveInput = {
   dive_center: string | null
   notes: string | null
   technical: TechnicalParams
+  /** Code pays ISO (ex. « FR », « EG ») : visas du passeport */
+  country_code: string | null
+  /** Espèces observées : aquarium */
+  species: string[]
+}
+
+export type DiveValidation = Tables['dive_validations']['Row']
+
+/** Échantillon de profil : [secondes, profondeur (m), température (°C) | null] */
+export type ProfileSample = [number, number, number | null]
+
+export type DiveProfile = Omit<Tables['dive_profiles']['Row'], 'samples'> & {
+  samples: ProfileSample[]
 }

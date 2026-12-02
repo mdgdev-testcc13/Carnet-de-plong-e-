@@ -61,6 +61,21 @@ jobs:
         with:
           path: dist
 
+  sql:
+    name: Tests SQL (migrations, RLS)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Migrations + scénarios sur PostgreSQL local
+        run: |
+          PG_BIN="$(ls -d /usr/lib/postgresql/*/bin | sort -V | tail -1)"
+          PG_BIN="$PG_BIN" ./supabase/tests/run.sh | tee sql.log
+          grep -q "20261202100000_features.sql (passage 2) : OK" sql.log
+          # l'anti-doublon des rappels doit renvoyer 0
+          grep -A2 "due_after_sending" sql.log | grep -qE '^ +0$'
+          # la suppression de compte doit tout effacer
+          grep -A2 "bob_users" sql.log | grep -qE '^ +0 \| +0 \| +1$'
+
   deploy:
     name: Déployer sur GitHub Pages
     needs: build

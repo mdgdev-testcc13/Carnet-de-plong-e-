@@ -1,5 +1,6 @@
 import { useRef, useState, type FormEvent } from 'react'
-import { Download, ExternalLink, FileText, FolderLock, Paperclip, Pencil, Plus, ShieldCheck, Trash2, TriangleAlert } from 'lucide-react'
+import { CalendarPlus, Download, ExternalLink, FileText, FolderLock, Paperclip, Pencil, Plus, ShieldCheck, Trash2, TriangleAlert } from 'lucide-react'
+import { downloadIcs } from '@/lib/ics'
 import { useDeleteDocument, useDocuments, useSaveDocument, type DocumentInput } from '@/hooks/useDocuments'
 import { useSignedUrl } from '@/hooks/useSignedUrls'
 import { BUCKETS } from '@/lib/supabase'
@@ -43,9 +44,22 @@ export default function DocumentsPage() {
         subtitle="Brevets, licence, certificat médical, assurance…"
         actions={
           docs.length > 0 && (
-            <Button size="sm" icon={<Plus className="size-4" />} onClick={() => setEditing('new')}>
-              Ajouter
-            </Button>
+            <>
+              {docs.some((d) => d.expires_on) && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => downloadIcs(docs)}
+                  aria-label="Ajouter toutes les échéances à mon calendrier"
+                  title="Ajouter toutes les échéances à mon calendrier"
+                >
+                  <CalendarPlus className="size-5" />
+                </Button>
+              )}
+              <Button size="sm" icon={<Plus className="size-4" />} onClick={() => setEditing('new')}>
+                Ajouter
+              </Button>
+            </>
           )
         }
       />
@@ -223,6 +237,19 @@ function DocumentViewer({ doc, onClose, onEdit }: { doc: DiveDocument | null; on
               <Info label="Ajouté le" value={formatInstant(doc.created_at)} />
             </dl>
             {doc.notes && <p className="rounded-2xl bg-slate-50 p-4 text-[15px] whitespace-pre-line text-slate-700">{doc.notes}</p>}
+            {doc.expires_on && (
+              <button
+                type="button"
+                onClick={() => downloadIcs([doc], `rappel-${doc.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.ics`)}
+                className="flex items-center gap-3 rounded-2xl bg-amber-50 p-4 text-left text-sm text-amber-900 ring-1 ring-amber-200 hover:bg-amber-100/70"
+              >
+                <CalendarPlus className="size-5 shrink-0" aria-hidden />
+                <span>
+                  <strong className="block">Ajouter un rappel à mon calendrier</strong>
+                  Alertes 30 jours et 7 jours avant l'expiration.
+                </span>
+              </button>
+            )}
           </div>
         )}
       </Modal>

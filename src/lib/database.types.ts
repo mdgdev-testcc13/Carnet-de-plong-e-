@@ -17,6 +17,7 @@ export type Database = {
           display_name: string | null
           certification_level: string | null
           club: string | null
+          email_reminders: boolean
           created_at: string
           updated_at: string
         }
@@ -25,6 +26,7 @@ export type Database = {
           display_name?: string | null
           certification_level?: string | null
           club?: string | null
+          email_reminders?: boolean
           created_at?: string
           updated_at?: string
         }
@@ -33,6 +35,7 @@ export type Database = {
           display_name?: string | null
           certification_level?: string | null
           club?: string | null
+          email_reminders?: boolean
           created_at?: string
           updated_at?: string
         }
@@ -54,6 +57,8 @@ export type Database = {
           dive_center: string | null
           notes: string | null
           technical: Json
+          country_code: string | null
+          species: string[]
           created_at: string
           updated_at: string
         }
@@ -72,6 +77,8 @@ export type Database = {
           dive_center?: string | null
           notes?: string | null
           technical?: Json
+          country_code?: string | null
+          species?: string[]
           created_at?: string
           updated_at?: string
         }
@@ -90,6 +97,8 @@ export type Database = {
           dive_center?: string | null
           notes?: string | null
           technical?: Json
+          country_code?: string | null
+          species?: string[]
           created_at?: string
           updated_at?: string
         }
@@ -193,6 +202,58 @@ export type Database = {
         }
         Relationships: []
       }
+      dive_profiles: {
+        Row: {
+          dive_id: string
+          user_id: string
+          source: string | null
+          samples: Json
+          created_at: string
+        }
+        Insert: {
+          dive_id: string
+          user_id?: string
+          source?: string | null
+          samples: Json
+          created_at?: string
+        }
+        Update: {
+          dive_id?: string
+          user_id?: string
+          source?: string | null
+          samples?: Json
+          created_at?: string
+        }
+        Relationships: []
+      }
+      dive_validations: {
+        Row: {
+          id: string
+          dive_id: string
+          user_id: string
+          token: string
+          created_at: string
+          expires_at: string
+          signed_at: string | null
+          signer_name: string | null
+          signer_qualification: string | null
+          signer_licence: string | null
+          signer_comment: string | null
+          signature_svg: string | null
+        }
+        Insert: {
+          id?: string
+          dive_id: string
+          user_id?: string
+          token?: string
+          created_at?: string
+          expires_at?: string
+        }
+        Update: {
+          expires_at?: string
+        }
+        Relationships: []
+      }
       passports: {
         Row: {
           user_id: string
@@ -288,6 +349,8 @@ export type Database = {
           dive_center: string | null
           notes: string | null
           technical: Json | null
+          country_code: string | null
+          species: string[] | null
           created_at: string | null
           updated_at: string | null
           dive_number: number | null
@@ -314,6 +377,41 @@ export type Database = {
       stamp_ink_for_depth: {
         Args: { depth: number }
         Returns: string
+      }
+      get_validation_request: {
+        Args: { p_token: string }
+        Returns: {
+          status: string
+          diver_name: string
+          dive_number: number
+          site_name: string
+          location: string | null
+          country_code: string | null
+          started_at: string
+          duration_min: number
+          max_depth_m: number
+          buddy: string | null
+          dive_center: string | null
+          technical: Json
+          expires_at: string
+          signed_at: string | null
+          signer_name: string | null
+        }[]
+      }
+      sign_validation: {
+        Args: {
+          p_token: string
+          p_signer_name: string
+          p_signer_qualification: string
+          p_signer_licence: string
+          p_comment: string
+          p_signature_svg: string
+        }
+        Returns: string
+      }
+      delete_my_account: {
+        Args: never
+        Returns: undefined
       }
     }
     Enums: {

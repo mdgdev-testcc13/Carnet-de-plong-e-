@@ -1,5 +1,8 @@
 import { useDeferredValue, useMemo, useState } from 'react'
-import { BookOpen, Download, Plus, Search, X } from 'lucide-react'
+import { Link } from 'react-router'
+import { BookOpen, ChartColumn, CloudUpload, Download, Map, Plus, Search, X } from 'lucide-react'
+import { useOutbox } from '@/hooks/useOutbox'
+import { formatDepth as depthText, formatShortDate, formatTime } from '@/lib/format'
 import { useDiveLog } from '@/hooks/useDives'
 import { useSignedUrls } from '@/hooks/useSignedUrls'
 import { BUCKETS } from '@/lib/supabase'
@@ -37,6 +40,9 @@ function groupByMonth(dives: DiveEntry[]) {
 
 export default function LogbookPage() {
   const { data, isPending, isError, error, refetch } = useDiveLog()
+  const { data: outbox = [] } = useOutbox()
+  // Une plongée déjà arrivée sur le serveur n'est plus « en attente »
+  const pending = outbox.filter((e) => !(data ?? []).some((d) => d.id === e.id))
   const [query, setQuery] = useState('')
   const deferredQuery = useDeferredValue(query)
 
@@ -64,6 +70,12 @@ export default function LogbookPage() {
         actions={
           total > 0 && (
             <>
+              <Link to="/map" className="grid size-11 place-items-center rounded-2xl text-slate-600 hover:bg-slate-900/5" aria-label="Carte des sites" title="Carte des sites">
+                <Map className="size-5" />
+              </Link>
+              <Link to="/stats" className="grid size-11 place-items-center rounded-2xl text-slate-600 hover:bg-slate-900/5" aria-label="Statistiques" title="Statistiques">
+                <ChartColumn className="size-5" />
+              </Link>
               <Button
                 variant="ghost"
                 size="icon"
@@ -105,6 +117,30 @@ export default function LogbookPage() {
         </div>
       )}
 
+      {pending.length > 0 && (
+        <section aria-label="En attente d'envoi" className="mb-6 rounded-3xl border border-dashed border-ocean-300 bg-ocean-50/60 p-3">
+          <p className="mb-2 flex items-center gap-1.5 px-1 text-[13px] font-bold text-ocean-800">
+            <CloudUpload className="size-4" aria-hidden />
+            En attente d'envoi : {pending.length} plongée{pending.length > 1 ? 's' : ''} enregistrée{pending.length > 1 ? 's' : ''} hors ligne
+          </p>
+          <ul className="flex flex-col gap-1.5">
+            {pending.map((e) => (
+              <li key={e.id} className="flex items-center gap-3 rounded-2xl bg-white p-3 shadow-sm">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-bold text-slate-900">{e.values.site_name}</p>
+                  <p className="text-[13px] text-slate-500">
+                    {formatShortDate(e.values.started_at)} · {formatTime(e.values.started_at)} · {depthText(e.values.max_depth_m)} · {e.values.duration_min} min
+                    {e.photos.length ? ` · ${e.photos.length} photo(s)` : ''}
+                  </p>
+                  {e.lastError && <p className="mt-0.5 text-xs font-medium text-rose-600">Échec de l'envoi : {e.lastError}</p>}
+                </div>
+                <span className="rounded-full bg-ocean-100 px-2.5 py-1 text-[11px] font-bold text-ocean-800">Tampon à venir</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {isError ? (
         <ErrorState error={error} onRetry={() => refetch()} />
       ) : isPending ? (
@@ -113,7 +149,7 @@ export default function LogbookPage() {
             <Skeleton key={i} className="h-[84px]" />
           ))}
         </div>
-      ) : total === 0 ? (
+      ) : total === 0 && pending.length === 0 ? (
         <div className="card">
           <EmptyState
             illustration={<DiverIllustration />}
@@ -126,7 +162,7 @@ export default function LogbookPage() {
             }
           />
         </div>
-      ) : groups.length === 0 ? (
+      ) : total === 0 ? null : groups.length === 0 ? (
         <EmptyState
           icon={<BookOpen className="size-7" />}
           title="Aucun résultat"

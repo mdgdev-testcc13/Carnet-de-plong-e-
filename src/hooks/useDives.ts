@@ -1,8 +1,19 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { supabase, BUCKETS } from '@/lib/supabase'
 import { invalidateDiveData, qk, queryClient } from '@/lib/queryClient'
-import { removeFiles, removeFolder, uploadDivePhoto } from '@/lib/storage'
-import type { DiveEntry, DiveInput, DivePhoto, PassportStamp, TechnicalParams } from '@/lib/types'
+import { removeFiles, removeFolder } from '@/lib/storage'
+import {
+  attachPhotos,
+  deleteProfile,
+  fetchStamp,
+  insertDive,
+  isNetworkError,
+  saveProfile,
+  updateDive,
+  type ProfileInput,
+} from '@/lib/diveService'
+import { addToOutbox, filesToPhotos } from '@/lib/offline/outbox'
+import type { DiveEntry, DiveInput, DivePhoto, DiveProfile, DiveValidation, PassportStamp, TechnicalParams } from '@/lib/types'
 import type { Database } from '@/lib/database.types'
 import { useUser } from './useAuth'
 
@@ -14,6 +25,8 @@ function toDiveEntry(row: DiveLogRow): DiveEntry {
     ...row,
     max_depth_m: Number(row.max_depth_m),
     technical: (row.technical ?? {}) as TechnicalParams,
+    species: row.species ?? [],
+    country_code: row.country_code ?? null,
   } as DiveEntry
 }
 
@@ -69,10 +82,35 @@ export function useDiveStamp(diveId: string | undefined) {
   return useQuery({
     queryKey: [...qk.stamps, 'dive', diveId],
     enabled: Boolean(diveId),
-    queryFn: async (): Promise<PassportStamp | null> => {
-      const { data, error } = await supabase.from('passport_stamps').select('*').eq('dive_id', diveId!).maybeSingle()
+    queryFn: async (): Promise<PassportStamp | null> => fetchStamp(diveId!),
+  })
+}
+
+/** Profil importé d'un ordinateur (absent la plupart du temps : c'est facultatif). */
+export function useDiveProfile(diveId: string | undefined) {
+  return useQuery({
+    queryKey: qk.diveProfile(diveId ?? ''),
+    enabled: Boolean(diveId),
+    queryFn: async (): Promise<DiveProfile | null> => {
+      const { data, error } = await supabase.from('dive_profiles').select('*').eq('dive_id', diveId!).maybeSingle()
       if (error) throw error
-      return data as PassportStamp | null
+      return data as DiveProfile | null
+    },
+  })
+}
+
+export function useDiveValidations(diveId: string | undefined) {
+  return useQuery({
+    queryKey: qk.validations(diveId ?? ''),
+    enabled: Boolean(diveId),
+    queryFn: async (): Promise<DiveValidation[]> => {
+      const { data, error } = await supabase
+        .from('dive_validations')
+        .select('*')
+        .eq('dive_id', diveId!)
+        .order('created_at', { ascending: false })
+      if (error) throw error
+      return data ?? []
     },
   })
 }
@@ -86,85 +124,77 @@ type SaveDiveArgs = {
   id?: string
   values: DiveInput
   newPhotos: File[]
+  /** Profil importé à enregistrer (facultatif) */
+  profile?: ProfileInput | null
+  /** Supprimer le profil existant */
+  removeProfile?: boolean
   onPhotoProgress?: (done: number, total: number) => void
 }
 
 export type SaveDiveResult = {
   diveId: string
   created: boolean
-  /** Tampon apposé automatiquement (création uniquement) */
+  /** Tampon apposé automatiquement (création en ligne uniquement) */
   stamp: PassportStamp | null
   failedPhotos: number
+  /** Enregistrée sur l'appareil, sera envoyée au retour du réseau */
+  offline: boolean
 }
 
 export function useSaveDive() {
   const user = useUser()
 
   return useMutation({
-    mutationFn: async ({ id, values, newPhotos, onPhotoProgress }: SaveDiveArgs): Promise<SaveDiveResult> => {
+    // La mutation gère elle-même l'absence de réseau (file d'attente)
+    networkMode: 'always',
+    mutationFn: async ({ id, values, newPhotos, profile, removeProfile, onPhotoProgress }: SaveDiveArgs): Promise<SaveDiveResult> => {
       const created = !id
       const diveId = id ?? crypto.randomUUID()
 
-      if (created) {
-        const { error } = await supabase.from('dives').insert({ id: diveId, ...values })
-        if (error) throw error
-      } else {
-        const { error } = await supabase.from('dives').update(values).eq('id', diveId)
-        if (error) throw error
+      const queueOffline = async (photos: File[]) => {
+        await addToOutbox({ id: diveId, userId: user.id, values, photos: filesToPhotos(photos), profile: profile ?? null })
+        return { diveId, created, stamp: null, failedPhotos: 0, offline: true }
       }
 
-      // Photos : envoi séquentiel (plus fiable en 4G), puis enregistrement en base
+      if (!created && !navigator.onLine) {
+        throw new Error('Pas de réseau : la modification d’une plongée nécessite une connexion.')
+      }
+      if (created && !navigator.onLine) return queueOffline(newPhotos)
+
+      try {
+        if (created) await insertDive(diveId, values)
+        else await updateDive(diveId, values)
+      } catch (err) {
+        if (created && isNetworkError(err)) return queueOffline(newPhotos)
+        throw err
+      }
+
+      // Photos une par une ; si le réseau tombe, le reste part dans la file d'attente
       let failedPhotos = 0
-      if (newPhotos.length > 0) {
-        const { data: last } = await supabase
-          .from('dive_photos')
-          .select('position')
-          .eq('dive_id', diveId)
-          .order('position', { ascending: false })
-          .limit(1)
-          .maybeSingle()
-        let position = (last?.position ?? -1) + 1
-        const rows: Database['public']['Tables']['dive_photos']['Insert'][] = []
-
-        for (const [index, file] of newPhotos.entries()) {
-          try {
-            const uploaded = await uploadDivePhoto(user.id, diveId, file)
-            rows.push({
-              dive_id: diveId,
-              storage_path: uploaded.path,
-              width: uploaded.width,
-              height: uploaded.height,
-              position: position++,
-            })
-          } catch (err) {
-            console.error('Envoi photo impossible', err)
-            failedPhotos++
-          }
-          onPhotoProgress?.(index + 1, newPhotos.length)
+      for (const [index, file] of newPhotos.entries()) {
+        try {
+          failedPhotos += await attachPhotos(user.id, diveId, [file])
+        } catch (err) {
+          if (created && isNetworkError(err)) return queueOffline(newPhotos.slice(index))
+          failedPhotos++
         }
-
-        if (rows.length > 0) {
-          const { error } = await supabase.from('dive_photos').insert(rows)
-          if (error) {
-            await removeFiles(BUCKETS.divePhotos, rows.map((r) => r.storage_path)).catch(() => undefined)
-            failedPhotos += rows.length
-          }
-        }
+        onPhotoProgress?.(index + 1, newPhotos.length)
       }
 
-      // Le trigger SQL a apposé le tampon : on le récupère pour l'animation
-      let stamp: PassportStamp | null = null
-      if (created) {
-        const { data } = await supabase.from('passport_stamps').select('*').eq('dive_id', diveId).maybeSingle()
-        stamp = data as PassportStamp | null
-      }
+      if (profile) await saveProfile(diveId, profile).catch((e) => console.error('Profil non enregistré', e))
+      else if (removeProfile) await deleteProfile(diveId).catch(() => undefined)
 
-      return { diveId, created, stamp, failedPhotos }
+      return { diveId, created, stamp: created ? await fetchStamp(diveId) : null, failedPhotos, offline: false }
     },
-    onSuccess: async ({ diveId }) => {
+    onSuccess: async ({ diveId, offline }) => {
+      if (offline) {
+        await queryClient.invalidateQueries({ queryKey: qk.outbox })
+        return
+      }
       await Promise.all([
         invalidateDiveData(),
         queryClient.invalidateQueries({ queryKey: qk.divePhotos(diveId) }),
+        queryClient.invalidateQueries({ queryKey: qk.diveProfile(diveId) }),
       ])
     },
   })
@@ -174,7 +204,7 @@ export function useDeleteDive() {
   const user = useUser()
   return useMutation({
     mutationFn: async (diveId: string) => {
-      // 1. fichiers du dossier Storage de la plongée, 2. la plongée (photos et tampon suivent en cascade)
+      // 1. fichiers du dossier Storage de la plongée, 2. la plongée (photos, tampon, profil… suivent en cascade)
       await removeFolder(BUCKETS.divePhotos, `${user.id}/${diveId}`)
       const { error } = await supabase.from('dives').delete().eq('id', diveId)
       if (error) throw error
@@ -202,5 +232,31 @@ export function useDeleteDivePhoto() {
         queryClient.invalidateQueries({ queryKey: qk.dives }),
       ])
     },
+  })
+}
+
+// -----------------------------------------------------------------------------
+// Validation par un moniteur
+// -----------------------------------------------------------------------------
+
+export function useCreateValidation() {
+  return useMutation({
+    mutationFn: async (diveId: string): Promise<DiveValidation> => {
+      const { data, error } = await supabase.from('dive_validations').insert({ dive_id: diveId }).select('*').single()
+      if (error) throw error
+      return data
+    },
+    onSuccess: (v) => queryClient.invalidateQueries({ queryKey: qk.validations(v.dive_id) }),
+  })
+}
+
+export function useDeleteValidation() {
+  return useMutation({
+    mutationFn: async (v: DiveValidation) => {
+      const { error } = await supabase.from('dive_validations').delete().eq('id', v.id)
+      if (error) throw error
+      return v
+    },
+    onSuccess: (v) => queryClient.invalidateQueries({ queryKey: qk.validations(v.dive_id) }),
   })
 }

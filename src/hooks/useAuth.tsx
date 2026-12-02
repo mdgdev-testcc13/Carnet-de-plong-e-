@@ -2,6 +2,16 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import type { Session, User } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabase'
 import { queryClient } from '@/lib/queryClient'
+import { claimCache, clearPersistedCache } from '@/lib/offline/persist'
+
+/** Efface toutes les données mises en cache sur l'appareil (déconnexion, changement de compte). */
+async function wipeLocalData() {
+  queryClient.clear()
+  await clearPersistedCache().catch(() => undefined)
+  if ('caches' in window) {
+    for (const name of await caches.keys()) if (name.startsWith('carnet-')) await caches.delete(name)
+  }
+}
 
 type AuthContextValue = {
   session: Session | null
@@ -25,15 +35,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let active = true
     supabase.auth.getSession().then(({ data }) => {
       if (!active) return
+      if (claimCache(data.session?.user.id ?? null)) void wipeLocalData()
       setSession(data.session)
       setLoading(false)
     })
 
     const { data } = supabase.auth.onAuthStateChange((event, next) => {
+      if (next && claimCache(next.user.id)) void wipeLocalData()
       setSession(next)
       setLoading(false)
       if (event === 'PASSWORD_RECOVERY') setPasswordRecovery(true)
-      if (event === 'SIGNED_OUT') queryClient.clear()
+      if (event === 'SIGNED_OUT') void wipeLocalData()
     })
 
     return () => {
@@ -51,7 +63,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       clearPasswordRecovery: () => setPasswordRecovery(false),
       signOut: async () => {
         await supabase.auth.signOut()
-        queryClient.clear()
+        claimCache(null)
+        await wipeLocalData()
       },
     }),
     [session, loading, passwordRecovery],

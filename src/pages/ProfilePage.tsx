@@ -1,8 +1,11 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
-import { ChevronRight, Download, FolderLock, KeyRound, LogOut, Stamp } from 'lucide-react'
+import { BellRing, ChevronRight, Download, FileText, Fish, FolderLock, KeyRound, LogOut, Map, Stamp, ChartColumn, Trash2 } from 'lucide-react'
 import { useAuth, useUser } from '@/hooks/useAuth'
-import { useDisplayName, useProfile, useUpdateProfile } from '@/hooks/useProfile'
+import { useDeleteAccount, useDisplayName, useProfile, useUpdateProfile } from '@/hooks/useProfile'
+import { usePassport } from '@/hooks/usePassport'
+import { exportLogbookPdf } from '@/lib/pdf'
+import { Modal } from '@/components/ui/Modal'
 import { useDiveLog } from '@/hooks/useDives'
 import { supabase } from '@/lib/supabase'
 import { errorMessage } from '@/lib/errors'
@@ -32,6 +35,19 @@ function ProfileContent({ profile }: { profile: Profile | null }) {
   const name = useDisplayName()
   const update = useUpdateProfile()
   const dives = useDiveLog()
+  const { data: passport } = usePassport()
+  const [pdfBusy, setPdfBusy] = useState(false)
+
+  async function exportPdf() {
+    setPdfBusy(true)
+    try {
+      await exportLogbookPdf({ dives: dives.data ?? [], profile, passport: passport ?? null, displayName: name })
+    } catch (err) {
+      toast.error(errorMessage(err))
+    } finally {
+      setPdfBusy(false)
+    }
+  }
 
   const [displayName, setDisplayName] = useState(profile?.display_name ?? name)
   const [level, setLevel] = useState(profile?.certification_level ?? '')
@@ -93,18 +109,61 @@ function ProfileContent({ profile }: { profile: Profile | null }) {
             <div className="card divide-y divide-slate-100 overflow-hidden">
               <ShortcutLink to="/documents" icon={<FolderLock className="size-5" />} label="Mes documents officiels" />
               <ShortcutLink to="/passport" icon={<Stamp className="size-5" />} label="Mon passeport" />
-              <button
-                type="button"
+              <ShortcutLink to="/map" icon={<Map className="size-5" />} label="Carte des sites" />
+              <ShortcutLink to="/aquarium" icon={<Fish className="size-5" />} label="Mon aquarium" />
+              <ShortcutLink to="/stats" icon={<ChartColumn className="size-5" />} label="Statistiques" />
+            </div>
+          </section>
+
+          <section>
+            <SectionTitle>Exporter</SectionTitle>
+            <div className="card divide-y divide-slate-100 overflow-hidden">
+              <ActionRow
+                icon={<FileText className="size-5" />}
+                label="Carnet en PDF"
+                hint="Imprimable, avec les visas des moniteurs"
+                onClick={exportPdf}
+                disabled={!dives.data?.length || pdfBusy}
+                busy={pdfBusy}
+              />
+              <ActionRow
+                icon={<Download className="size-5" />}
+                label="Carnet en CSV"
+                hint="Pour Excel ou Numbers"
                 onClick={() => downloadDivesCsv(dives.data ?? [])}
                 disabled={!dives.data?.length}
-                className="flex w-full items-center gap-3 p-4 text-left text-[15px] font-semibold text-slate-800 transition hover:bg-slate-50 disabled:opacity-50"
-              >
-                <span className="grid size-10 place-items-center rounded-2xl bg-slate-100 text-slate-600">
-                  <Download className="size-5" />
-                </span>
-                <span className="flex-1">Exporter mon carnet (CSV)</span>
-              </button>
+              />
             </div>
+          </section>
+
+          <section>
+            <SectionTitle>Rappels</SectionTitle>
+            <label className="card flex cursor-pointer items-start gap-3 p-4">
+              <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-amber-50 text-amber-600">
+                <BellRing className="size-5" aria-hidden />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[15px] font-semibold text-slate-800">E-mails avant expiration</span>
+                <span className="block text-[13px] text-slate-500">
+                  Certificat médical, licence, assurance : 30 jours, 7 jours et le jour même. Rappels au calendrier : depuis Documents.
+                </span>
+              </span>
+              <input
+                type="checkbox"
+                role="switch"
+                className="mt-2 size-5 accent-ocean-600"
+                checked={profile?.email_reminders ?? true}
+                onChange={(e) =>
+                  update.mutate(
+                    { email_reminders: e.target.checked },
+                    {
+                      onSuccess: () => toast.success(e.target.checked ? 'Rappels par e-mail activés.' : 'Rappels par e-mail désactivés.'),
+                      onError: (err) => toast.error(errorMessage(err)),
+                    },
+                  )
+                }
+              />
+            </label>
           </section>
 
           <ChangePassword />
@@ -112,6 +171,8 @@ function ProfileContent({ profile }: { profile: Profile | null }) {
           <Button variant="secondary" size="lg" icon={<LogOut className="size-5" />} onClick={() => void signOut()}>
             Se déconnecter
           </Button>
+
+          <DeleteAccount />
         </div>
       </div>
     </div>
@@ -168,5 +229,75 @@ function ChangePassword() {
         </Button>
       </div>
     </form>
+  )
+}
+
+function ActionRow({ icon, label, hint, onClick, disabled, busy }: { icon: React.ReactNode; label: string; hint: string; onClick: () => void; disabled?: boolean; busy?: boolean }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className="flex w-full items-center gap-3 p-4 text-left transition hover:bg-slate-50 disabled:opacity-50"
+    >
+      <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-slate-100 text-slate-600">{icon}</span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-[15px] font-semibold text-slate-800">{busy ? 'Création du PDF…' : label}</span>
+        <span className="block text-[13px] text-slate-500">{hint}</span>
+      </span>
+    </button>
+  )
+}
+
+/** Suppression définitive du compte (RGPD), avec confirmation explicite. */
+function DeleteAccount() {
+  const toast = useToast()
+  const del = useDeleteAccount()
+  const [open, setOpen] = useState(false)
+  const [confirm, setConfirm] = useState('')
+  const ok = confirm.trim().toUpperCase() === 'SUPPRIMER'
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="inline-flex items-center justify-center gap-2 self-center rounded-xl px-3 py-2 text-sm font-semibold text-rose-600 hover:bg-rose-50"
+      >
+        <Trash2 className="size-4" aria-hidden /> Supprimer mon compte
+      </button>
+      <Modal
+        open={open}
+        onClose={() => setOpen(false)}
+        title="Supprimer définitivement mon compte ?"
+        description="Plongées, photos, tampons, documents et validations seront effacés. Cette action est irréversible."
+        footer={
+          <>
+            <Button variant="secondary" className="flex-1" onClick={() => setOpen(false)} disabled={del.isPending}>
+              Annuler
+            </Button>
+            <Button
+              variant="danger"
+              className="flex-1"
+              disabled={!ok}
+              loading={del.isPending}
+              onClick={() =>
+                del.mutate(undefined, {
+                  onSuccess: () => toast.success('Compte supprimé. À bientôt sous l’eau !'),
+                  onError: (err) => toast.error(errorMessage(err)),
+                })
+              }
+            >
+              Supprimer
+            </Button>
+          </>
+        }
+      >
+        <p className="mb-3 text-sm text-slate-600">
+          Pensez à exporter votre carnet (PDF ou CSV) avant. Pour confirmer, tapez <strong>SUPPRIMER</strong> :
+        </p>
+        <input className="input" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="off" aria-label="Confirmation" />
+      </Modal>
+    </>
   )
 }

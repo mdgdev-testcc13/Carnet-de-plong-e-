@@ -15,8 +15,15 @@ describe('paramètres techniques', () => {
   })
 
   it('conserve les clés inconnues du registre', () => {
-    const { params } = parseTechnicalDraft({ weight_kg: '4' }, { computer: 'Suunto D5', weight_kg: 6 })
-    expect(params).toEqual({ computer: 'Suunto D5', weight_kg: 4 })
+    const { params } = parseTechnicalDraft({ weight_kg: '4' }, { tank_serial: 'A-123', weight_kg: 6 })
+    expect(params).toEqual({ tank_serial: 'A-123', weight_kg: 4 })
+  })
+
+  it('gère les choix multiples (type de plongée)', () => {
+    const { params } = parseTechnicalDraft({ dive_type: ['Bateau', ' Nuit ', 'Bateau', ''] })
+    expect(params).toEqual({ dive_type: ['Bateau', 'Nuit'] })
+    expect(technicalToDraft({ dive_type: ['Épave'] })).toEqual({ dive_type: ['Épave'] })
+    expect(formatTechnicalValue('dive_type', ['Bateau', 'Nuit'])).toBe('Bateau, Nuit')
   })
 
   it('fait l’aller-retour vers le formulaire', () => {

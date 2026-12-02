@@ -1,49 +1,62 @@
 # 🤿 Carnet de plongée
 
-Application web **mobile-first** pour tenir son carnet de plongée sous-marine :
+Application web **mobile-first** pour tenir son carnet de plongée sous-marine.
 
-- **Tableau de bord** : temps total sous l'eau (`24h 30min`), record de profondeur, nombre de plongées, alertes d'expiration des documents.
-- **Carnet** : création, consultation, modification et suppression de plongées. Date et heure, durée, profondeur, lieu avec GPS et carte, **photos**, binôme, club, notes et **paramètres techniques extensibles** (bouteille, stab, combinaison, lestage en kg décimaux, gaz, pressions, température, visibilité).
-- **Passeport virtuel** : chaque plongée enregistrée appose **automatiquement un tampon** numéroté et daté. La couleur d'encre dépend de la profondeur. On parcourt les tampons par ordre d'obtention ou par date de plongée, et chacun ouvre la fiche de sa plongée.
-- **Coffre-fort de documents** : brevets, cartes de niveau, licence, certificat médical, assurance… Image ou PDF, dates d'obtention et d'expiration, aperçu, téléchargement.
-- **Comptes Supabase** : e-mail et mot de passe (Google en option). Chaque utilisateur ne voit que ses propres données (RLS).
-- Installable sur l'écran d'accueil (PWA), synchronisation en temps réel entre appareils, export CSV.
+**L'essentiel**
+- **Tableau de bord** : temps total sous l'eau (`24h 30min`), record de profondeur, nombre de plongées, raccourcis, alertes d'expiration des documents.
+- **Carnet** : création, consultation, modification et suppression de plongées. Date et heure, durée, profondeur, lieu, pays, GPS et carte, **photos**, binôme, club, notes, **faune observée** et **paramètres extensibles** :
+  - *plongée* : type (bateau, nuit, épave…), rôle, paliers, profondeur moyenne ;
+  - *équipement* : bouteille, stab, combinaison, lestage en kg décimaux, ordinateur ;
+  - *gaz* : mélange, pressions de début et de fin ;
+  - *conditions* : température, visibilité, courant, mer, météo.
+- **Passeport virtuel** : chaque plongée appose **automatiquement un tampon** numéroté et daté, avec une encre qui dépend de la profondeur. Chaque nouveau pays ajoute un **visa** ; **26 badges** se débloquent tout seuls (nuit, épave, 40 m, 100 plongées…).
+- **Coffre-fort de documents** : brevets, cartes de niveau, licence, certificat médical, assurance… Image ou PDF, dates, aperçu, téléchargement, **rappels au calendrier**.
 
-![Aperçu mobile : tableau de bord, fiche de plongée, passeport, documents, nouveau tampon](docs/apercu-mobile.jpg)
+**Pour aller plus loin**
+- **Mode hors ligne** : l'application et vos données restent consultables sans réseau, sur le bateau par exemple. Une plongée saisie hors ligne est envoyée et tamponnée dès le retour du réseau.
+- **Carte des sites** (OpenStreetMap), **aquarium** de la faune observée, **statistiques** : plongées par mois, zones de profondeur, **consommation d'air** en L/min.
+- **Validation par un moniteur** : un QR code ouvre une page où le directeur de plongée signe au doigt, sans créer de compte.
+- **Export** du carnet en **PDF** (imprimable, avec les signatures) et en CSV.
+- **Bonus facultatif** : import depuis un **ordinateur de plongée** (Garmin Descent `.fit`, ou UDDF), avec le graphique du **profil**. Le carnet fonctionne exactement pareil sans ordinateur.
+- Comptes Supabase (e-mail + mot de passe, Google en option), RLS stricte, **suppression de compte**, rappels d'expiration par **e-mail** (option serveur).
+
+![Aperçu mobile : tableau de bord, fiche de plongée, visas, statistiques, badges](docs/apercu-mobile.jpg)
 
 <details>
 <summary>Aperçu sur ordinateur</summary>
 
-![Tableau de bord sur ordinateur](docs/apercu-ordinateur.jpg)
+![Fiche de plongée sur ordinateur](docs/apercu-ordinateur.jpg)
 
 </details>
 
 *Captures réalisées avec des données de démonstration.*
 
-**Stack** : Vite · React 19 · TypeScript · Tailwind CSS 4 · TanStack Query · React Router · Supabase (Auth, PostgreSQL, Storage, Realtime).
+**Stack** : Vite · React 19 · TypeScript · Tailwind CSS 4 · TanStack Query (cache persistant) · React Router · PWA (Workbox) · Supabase (Auth, PostgreSQL, Storage, Realtime, Edge Functions).
 
-L'architecture détaillée (schéma SQL, RLS, Storage, flux de tamponnage) est dans [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+L'architecture détaillée (schéma SQL, RLS, Storage, tampons, hors ligne, validation) est dans [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ---
 
 ## 1. Créer le projet Supabase (10 min)
 
-1. Créez un projet sur [supabase.com](https://supabase.com) (offre gratuite suffisante).
-2. **Base de données** : ouvrez *SQL Editor › New query*, collez tout le contenu de
-   [`supabase/migrations/20261202000000_init.sql`](supabase/migrations/20261202000000_init.sql) puis cliquez **Run**.
-   Le script crée les tables, la RLS, les triggers de tampons, les vues de statistiques et les **buckets Storage privés** (`dive-photos`, `documents`). Il peut être relancé sans risque.
+1. Créez un projet sur [supabase.com](https://supabase.com) (offre gratuite suffisante). À la création, dans *Data access* : laissez **Enable Data API** coché, **décochez** *Grant API access to new tables automatically* et cochez *Enable RLS on new tables automatically*. Les scripts donnent eux-mêmes les droits nécessaires.
+2. **Base de données** : dans *SQL Editor › New query*, exécutez **dans l'ordre** :
+   1. [`supabase/migrations/20261202000000_init.sql`](supabase/migrations/20261202000000_init.sql) : tables, RLS, tampons, statistiques, buckets Storage ;
+   2. [`supabase/migrations/20261202100000_features.sql`](supabase/migrations/20261202100000_features.sql) : pays, faune, profils, validation moniteur, rappels, suppression de compte.
+
+   Les deux scripts peuvent être relancés sans risque.
 3. **Authentification** : *Authentication › URL Configuration*
    - **Site URL** : l'adresse de production, par exemple `https://<utilisateur>.github.io/<depot>/`.
    - **Redirect URLs** : ajoutez `http://localhost:5173/**` et `https://<utilisateur>.github.io/<depot>/**` (ou votre domaine Vercel/Netlify).
    - Conseillé : dans *Authentication › Providers › Email*, fixez la longueur minimale du mot de passe à 8.
-4. **Clés** : *Project Settings › API Keys*. Notez l'**URL du projet** et la **Publishable key** (`sb_publishable_…`). Sur un ancien projet, utilisez la clé **anon public**.
-   > ⚠️ N'utilisez **jamais** la clé `service_role` / `secret` dans ce projet : elle contourne la RLS.
+4. **Clés** : dans *Project Settings › API Keys*, notez l'**URL du projet** (`https://xxxx.supabase.co`, sans `/rest/v1/`) et la **Publishable key** (`sb_publishable_…`). Sur un ancien projet, utilisez la clé **anon public**.
+   > ⚠️ N'utilisez **jamais** la clé `service_role` / `secret` dans l'application : elle contourne la RLS.
 
-*Avec la CLI Supabase, l'étape 2 peut se faire avec `supabase link --project-ref <ref>` puis `supabase db push`.*
+*Avec la CLI Supabase : `supabase link --project-ref <ref>` puis `supabase db push`.*
 
 ### (Optionnel) Connexion avec Google
 
-*Authentication › Providers › Google* : renseignez l'ID client et le secret OAuth Google, puis mettez `VITE_AUTH_GOOGLE=true`.
+Dans *Authentication › Providers › Google*, renseignez l'ID client et le secret OAuth Google, puis mettez `VITE_AUTH_GOOGLE=true`.
 
 ---
 
@@ -59,15 +72,16 @@ npm install
 npm run dev                     # http://localhost:5173
 ```
 
-Pour tester sur votre téléphone sur le même Wi-Fi : `npm run dev -- --host`, puis ouvrez l'adresse « Network » affichée. La géolocalisation demande HTTPS, sauf sur `localhost`.
+Pour tester sur votre téléphone sur le même Wi-Fi : `npm run dev -- --host`, puis ouvrez l'adresse « Network » affichée. La géolocalisation demande HTTPS, sauf sur `localhost`. Le mode hors ligne (service worker) n'est actif qu'en build de production : `npm run build && npm run preview`.
 
 | Commande | Rôle |
 |----------|------|
 | `npm run dev` | serveur de développement |
-| `npm run build` | vérification TypeScript + build de production dans `dist/` |
+| `npm run build` | vérification TypeScript + build de production dans `dist/` (avec service worker) |
 | `npm run preview` | sert le build localement |
 | `npm run lint` | ESLint |
-| `npm test` | tests unitaires (Vitest) |
+| `npm test` | tests unitaires (Vitest) : formats, badges, consommation, import `.fit`/UDDF, rappels… |
+| `supabase/tests/run.sh` | tests SQL des migrations sur un PostgreSQL local (RLS, tampons, validation, rappels) |
 
 ---
 
@@ -77,18 +91,16 @@ Aucune clé n'est versionnée : `.env*` est ignoré par git, et les valeurs sont
 
 ### Option A : GitHub Pages (workflow inclus)
 
-1. *Settings › Pages › Build and deployment › Source* : choisissez **GitHub Actions**.
-2. *Settings › Secrets and variables › Actions › New repository secret* : créez
-   `VITE_SUPABASE_URL` et `VITE_SUPABASE_PUBLISHABLE_KEY`.
-3. Poussez sur `main` (ou lancez le workflow à la main dans l'onglet *Actions*).
-   L'application est publiée sur `https://<utilisateur>.github.io/<depot>/`.
+1. Dans *Settings › Pages › Build and deployment › Source*, choisissez **GitHub Actions**.
+2. Dans *Settings › Secrets and variables › Actions › New repository secret*, créez `VITE_SUPABASE_URL` et `VITE_SUPABASE_PUBLISHABLE_KEY`.
+3. Poussez sur `main`, ou relancez le workflow dans l'onglet *Actions*. L'application est publiée sur `https://<utilisateur>.github.io/<depot>/`.
 
 Tant que les secrets sont absents, le workflow vérifie le code (lint, tests, build) sans déployer.
 Variables facultatives (onglet *Variables*) : `VITE_AUTH_GOOGLE=true`, et `VITE_BASE_PATH=/` si vous utilisez un domaine personnalisé.
 
 ### Option B : Vercel
 
-*Add New › Project* → importez le dépôt (framework détecté : Vite) → ajoutez les variables `VITE_SUPABASE_URL` et `VITE_SUPABASE_PUBLISHABLE_KEY` → *Deploy*. `vercel.json` gère déjà les URL de l'application.
+Dans *Add New › Project*, importez le dépôt (framework détecté : Vite), ajoutez les variables `VITE_SUPABASE_URL` et `VITE_SUPABASE_PUBLISHABLE_KEY`, puis cliquez sur *Deploy*. `vercel.json` gère déjà les URL de l'application.
 
 ### Option C : Netlify
 
@@ -98,7 +110,66 @@ Importez le dépôt avec la commande de build `npm run build` et le dossier `dis
 
 ---
 
-## 4. Faire évoluer l'application
+## 4. Options côté serveur (facultatives)
+
+L'application est complète sans ces réglages. Ils ajoutent des e-mails automatiques et des e-mails à votre image.
+
+### Rappels d'expiration par e-mail
+
+Une Edge Function envoie un e-mail à J-30, J-7 et le jour J pour les documents qui expirent (certificat médical, licence…). Chaque rappel ne part qu'une fois. Chacun peut les désactiver dans *Profil › Rappels*. Les **rappels au calendrier** (`.ics`, depuis *Documents*) fonctionnent, eux, sans aucune configuration.
+
+1. Créez un compte sur [resend.com](https://resend.com) (gratuit jusqu'à 100 e-mails/jour) et une **clé API**. Sans domaine vérifié, Resend n'envoie qu'à l'adresse de votre compte Resend : c'est suffisant pour un usage personnel.
+2. Dans Supabase, ouvrez *Edge Functions › Deploy a new function › Via Editor*. Nommez-la `expiry-reminders`, collez le contenu de [`supabase/functions/expiry-reminders/index.ts`](supabase/functions/expiry-reminders/index.ts) (fichier autonome), **décochez « Verify JWT »**, puis déployez.
+   *Avec la CLI : `supabase functions deploy expiry-reminders --no-verify-jwt`.*
+3. Dans *Edge Functions › Secrets*, ajoutez :
+   - `RESEND_API_KEY` : votre clé Resend ;
+   - `REMINDER_FROM` : par exemple `Carnet de plongée <onboarding@resend.dev>` ;
+   - `APP_URL` : l'adresse de l'application ;
+   - `CRON_SECRET` : une longue chaîne aléatoire de votre choix.
+4. Planifiez un appel quotidien : collez [`supabase/cron.example.sql`](supabase/cron.example.sql) dans le *SQL Editor* après avoir remplacé `<PROJECT_REF>` et `<CRON_SECRET>`. Autre solution : *Integrations › Cron › Create job*, type « Supabase Edge Function », avec l'en-tête `x-cron-secret`.
+
+Sans `RESEND_API_KEY`, la fonction tourne en simulation : elle liste les e-mails qu'elle aurait envoyés.
+
+### E-mails de connexion en français
+
+Dans *Authentication › Emails › Templates*, collez les modèles de [`supabase/templates/`](supabase/templates/) :
+- `confirmation.html` pour « Confirm signup » ;
+- `recovery.html` pour « Reset password » ;
+- `email-change.html` pour « Change email address ».
+
+Le sujet conseillé est indiqué en tête de chaque fichier.
+
+**Inviter d'autres plongeurs :** le service d'e-mail intégré à Supabase est très limité. Il n'envoie qu'aux membres de l'équipe du projet, avec quelques messages par heure. Branchez un SMTP dans *Authentication › Emails › SMTP Settings*, par exemple Resend : hôte `smtp.resend.com`, port `465`, utilisateur `resend`, mot de passe = votre clé API, et un expéditeur sur un domaine vérifié.
+
+---
+
+## 5. Utilisation
+
+### Hors ligne
+
+Ouvrez l'application une fois avec du réseau : elle se met en cache sur l'appareil, pages, données déjà vues et photos consultées. Sans réseau :
+- tout reste consultable ;
+- les nouvelles plongées sont gardées sur l'appareil, photos comprises, et marquées « en attente » dans le carnet ;
+- dès le retour du réseau, elles sont envoyées automatiquement et le tampon est apposé.
+
+Modifier ou supprimer une plongée demande une connexion.
+
+### Importer depuis un ordinateur de plongée (bonus)
+
+Dans le formulaire « Nouvelle plongée », touchez **Importer depuis un ordinateur**. Tout est pré-rempli et reste modifiable : date, heure locale, durée, profondeurs, température, gaz, pressions, GPS et **profil**.
+- **Garmin Descent** : sur [connect.garmin.com](https://connect.garmin.com), ouvrez l'activité, puis ⚙️ › *Exporter le fichier d'origine*. Le `.zip` est accepté tel quel.
+- **Autres marques** : exportez au format **UDDF** depuis Subsurface, Shearwater Cloud, MacDive…
+- Pour essayer sans ordinateur : [`docs/exemples/exemple-garmin-descent.fit`](docs/exemples/exemple-garmin-descent.fit).
+
+La lecture des `.fit` utilise le [Garmin FIT SDK](https://developer.garmin.com/fit/) (licence FIT Protocol), chargé seulement à l'usage.
+
+### Faire valider une plongée par un moniteur
+
+Sur la fiche d'une plongée, touchez **Générer le QR code**. Le moniteur le scanne, vérifie la plongée, indique son nom et sa qualification, puis **signe au doigt**. La signature apparaît en direct sur votre fiche et figure dans l'export PDF. Le lien est valable 7 jours et ne peut servir qu'une fois.
+
+---
+
+## 6. Faire évoluer l'application
 
 ### Ajouter un paramètre technique (sans migration SQL)
 
@@ -106,37 +177,43 @@ Ajoutez une entrée dans [`src/lib/technical-fields.ts`](src/lib/technical-field
 
 ```ts
 {
-  key: 'computer',
-  label: 'Ordinateur',
+  key: 'hood',
+  label: 'Cagoule',
   group: 'equipment',
-  icon: Watch,               // icône lucide-react
-  kind: 'choice',
-  options: ['Suunto', 'Shearwater', 'Mares', 'Garmin'],
+  icon: Shirt,                 // icône lucide-react
+  kind: 'choice',              // 'choice' (une valeur), 'tags' (plusieurs) ou 'number'
+  options: ['Aucune', '3 mm', '5 mm', '7 mm'],
 },
-// ou un champ numérique :
+// champ numérique :
 { key: 'tank_volume_l', label: 'Volume bouteille', group: 'equipment', icon: Cylinder,
   kind: 'number', unit: 'L', min: 1, max: 30, step: 1 },
 ```
 
-Le formulaire, la fiche de plongée et l'export CSV s'adaptent automatiquement : la valeur est enregistrée dans la colonne JSONB `dives.technical`.
+Le formulaire, la fiche de plongée, la page de validation et l'export CSV s'adaptent automatiquement. La valeur est enregistrée dans la colonne JSONB `dives.technical`.
+
+### Ajouter un badge ou une espèce
+
+Les badges sont dans [`src/lib/badges.ts`](src/lib/badges.ts) (une règle par badge), les espèces suggérées dans [`src/lib/species.ts`](src/lib/species.ts).
 
 ### Modifier le schéma
 
-Ajoutez un nouveau fichier dans `supabase/migrations/` (sans modifier l'existant), exécutez-le, puis régénérez les types :
+Ajoutez un nouveau fichier dans `supabase/migrations/` (sans modifier les existants), exécutez-le, puis régénérez les types :
 
 ```bash
 npx supabase gen types typescript --project-id <ref> --schema public > src/lib/database.types.ts
 ```
 
-Si vous ajoutez une colonne à `dives`, recréez la vue `dive_log` (voir la fin de la section 6 du script initial) pour qu'elle l'expose.
+Si vous ajoutez une colonne à `dives`, recréez la vue `dive_log` pour qu'elle l'expose (voir le début de la migration 2).
 
 ---
 
-## 5. Sécurité en bref
+## 7. Sécurité en bref
 
 - RLS activée sur toutes les tables, avec `user_id = auth.uid()` partout.
 - Le passeport et les tampons sont en **lecture seule** pour le client : seuls les triggers SQL écrivent.
+- **Validation moniteur** : le plongeur ne peut ni modifier ni fabriquer une signature. Le moniteur, sans compte, n'accède qu'à la plongée liée à son jeton secret (deux fonctions RPC), signe une seule fois et avant expiration. La signature n'est que du tracé vectoriel, contrôlé côté base.
 - Les buckets Storage sont **privés**, chaque utilisateur est cloisonné dans son dossier `{user_id}/…`, et les fichiers sont servis par des URL signées d'une heure.
-- La clé publique Supabase est faite pour être exposée dans le navigateur. Seule la clé `service_role` est secrète, et elle n'est jamais utilisée ici.
+- À la déconnexion, le cache hors ligne (données et fichiers) est effacé de l'appareil.
+- La clé publique Supabase est faite pour être exposée dans le navigateur. Seule la clé `service_role` est secrète, et seule l'Edge Function des rappels l'utilise (fournie par Supabase).
 
-Les politiques ont été testées sur PostgreSQL : isolation entre deux comptes, tampons impossibles à forger, numéros jamais réattribués.
+Toutes ces règles sont testées sur PostgreSQL (`supabase/tests/run.sh`).

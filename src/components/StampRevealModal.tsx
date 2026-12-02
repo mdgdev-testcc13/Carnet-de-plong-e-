@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router'
 import { BookOpen, Stamp as StampIcon } from 'lucide-react'
 import type { PassportStamp as Stamp } from '@/lib/types'
+import type { BadgeDef } from '@/lib/badges'
 import { padNumber } from '@/lib/format'
 import { Modal } from './ui/Modal'
 import { Button } from './ui/Button'
@@ -9,11 +10,13 @@ import { PassportStamp } from './PassportStamp'
 type Props = {
   stamp: Stamp | null
   diveId: string | null
+  /** Badges débloqués par cette plongée */
+  badges?: BadgeDef[]
   onClose: () => void
 }
 
 /** Célébration après l'enregistrement d'une plongée : le tampon est apposé. */
-export function StampRevealModal({ stamp, diveId, onClose }: Props) {
+export function StampRevealModal({ stamp, diveId, badges = [], onClose }: Props) {
   const navigate = useNavigate()
   const open = Boolean(stamp && diveId)
 
@@ -35,6 +38,25 @@ export function StampRevealModal({ stamp, diveId, onClose }: Props) {
           <div className="passport-paper mx-auto mt-6 grid w-full max-w-xs place-items-center rounded-3xl p-6 ring-1 ring-paper-dark">
             <PassportStamp stamp={stamp} animate className="w-56" />
           </div>
+
+          {badges.length > 0 && (
+            <div className="mt-5 rounded-2xl bg-amber-50 p-3 ring-1 ring-amber-200">
+              <p className="text-xs font-bold tracking-wide text-amber-800 uppercase">
+                {badges.length === 1 ? 'Nouveau badge !' : `${badges.length} nouveaux badges !`}
+              </p>
+              <ul className="mt-2 flex flex-wrap justify-center gap-2">
+                {badges.map((b) => {
+                  const Icon = b.icon
+                  return (
+                    <li key={b.id} className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-sm font-semibold text-amber-950 shadow-sm">
+                      <Icon className="size-4 text-amber-600" aria-hidden />
+                      {b.label}
+                    </li>
+                  )
+                })}
+              </ul>
+            </div>
+          )}
 
           <div className="mt-6 flex flex-col gap-2.5 sm:flex-row">
             <Button

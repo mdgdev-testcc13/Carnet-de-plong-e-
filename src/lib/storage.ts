@@ -78,3 +78,26 @@ export async function signedUrls(bucket: BucketName, paths: string[]): Promise<R
   }
   return map
 }
+
+/** Supprime tous les fichiers d'un utilisateur (photos de plongée + documents). */
+export async function removeAllUserFiles(userId: string) {
+  // dive-photos/{user}/{dive}/{fichier}
+  const { data: folders, error } = await supabase.storage.from(BUCKETS.divePhotos).list(userId, { limit: 10000 })
+  if (error) throw error
+  const photoPaths: string[] = []
+  for (const entry of folders ?? []) {
+    if (entry.id) {
+      photoPaths.push(`${userId}/${entry.name}`)
+      continue
+    }
+    const { data: files, error: e2 } = await supabase.storage.from(BUCKETS.divePhotos).list(`${userId}/${entry.name}`, { limit: 1000 })
+    if (e2) throw e2
+    for (const f of files ?? []) photoPaths.push(`${userId}/${entry.name}/${f.name}`)
+  }
+  const { data: docs, error: e3 } = await supabase.storage.from(BUCKETS.documents).list(userId, { limit: 10000 })
+  if (e3) throw e3
+  const docPaths = (docs ?? []).map((f) => `${userId}/${f.name}`)
+
+  for (let i = 0; i < photoPaths.length; i += 100) await removeFiles(BUCKETS.divePhotos, photoPaths.slice(i, i + 100))
+  for (let i = 0; i < docPaths.length; i += 100) await removeFiles(BUCKETS.documents, docPaths.slice(i, i + 100))
+}

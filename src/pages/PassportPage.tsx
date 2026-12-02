@@ -1,7 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useLocation } from 'react-router'
-import { Plus } from 'lucide-react'
+import { Link, useLocation, useSearchParams } from 'react-router'
+import { ChevronRight, Fish, Plus } from 'lucide-react'
 import { usePassport, useStamps } from '@/hooks/usePassport'
+import { useDiveLog } from '@/hooks/useDives'
+import { computeVisas } from '@/lib/visas'
+import { evaluateBadges } from '@/lib/badges'
+import { VisaStamp } from '@/components/VisaStamp'
+import { BadgeSeal } from '@/components/BadgeSeal'
 import { useDisplayName, useProfile } from '@/hooks/useProfile'
 import { formatInstant, formatStampDate, padNumber, parseLocalDateTime } from '@/lib/format'
 import { STAMP_INKS } from '@/lib/stamps'
@@ -13,6 +18,7 @@ import { PageHeader } from '@/components/ui/PageHeader'
 import { cn } from '@/components/ui/cn'
 
 type SortMode = 'obtained' | 'dive'
+type Tab = 'stamps' | 'visas' | 'badges'
 
 export default function PassportPage() {
   const { data: stamps, isPending, isError, error, refetch } = useStamps()
@@ -21,6 +27,12 @@ export default function PassportPage() {
   const name = useDisplayName()
   const { hash } = useLocation()
   const [sort, setSort] = useState<SortMode>('obtained')
+  const [params, setParams] = useSearchParams()
+  const tab: Tab = params.get('tab') === 'visas' ? 'visas' : params.get('tab') === 'badges' ? 'badges' : 'stamps'
+  const { data: dives } = useDiveLog()
+  const visas = useMemo(() => computeVisas(dives ?? []), [dives])
+  const badges = useMemo(() => evaluateBadges(dives ?? []), [dives])
+  const earnedBadges = badges.filter((b) => b.earned)
 
   const pages = useMemo(() => {
     const list = [...(stamps ?? [])]
@@ -70,12 +82,43 @@ export default function PassportPage() {
           <CoverField label="N° de passeport" value={passport?.passport_number ?? '—'} mono />
           <CoverField label="Délivré le" value={passport ? formatInstant(passport.issued_at) : '—'} />
         </dl>
-        <div className="relative mt-6 flex items-center justify-between border-t border-gold/25 pt-4 text-sm">
-          <span className="text-gold/80">Tampons</span>
-          <span className="font-stamp text-2xl text-gold tabular-nums">{padNumber(count)}</span>
+        <div className="relative mt-6 grid grid-cols-3 border-t border-gold/25 pt-4 text-sm">
+          <CoverCount label="Tampons" value={padNumber(count)} />
+          <CoverCount label="Visas" value={padNumber(visas.length, 2)} />
+          <CoverCount label="Badges" value={`${earnedBadges.length}/${badges.length}`} />
         </div>
       </section>
 
+      {/* Onglets */}
+      <div role="tablist" aria-label="Pages du passeport" className="grid grid-cols-3 rounded-2xl bg-slate-200/60 p-1">
+        {(
+          [
+            ['stamps', 'Tampons', count],
+            ['visas', 'Visas', visas.length],
+            ['badges', 'Badges', earnedBadges.length],
+          ] as const
+        ).map(([value, label, n]) => (
+          <button
+            key={value}
+            type="button"
+            role="tab"
+            aria-selected={tab === value}
+            onClick={() => setParams(value === 'stamps' ? {} : { tab: value }, { replace: true })}
+            className={cn(
+              'rounded-xl px-2 py-2.5 text-sm font-semibold transition',
+              tab === value ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-800',
+            )}
+          >
+            {label} <span className="text-slate-400 tabular-nums">{n}</span>
+          </button>
+        ))}
+      </div>
+
+      {tab === 'visas' && <VisasTab visas={visas} />}
+      {tab === 'badges' && <BadgesTab badges={badges} />}
+
+      {tab === 'stamps' && (
+      <>
       {/* Tri */}
       {count > 1 && (
         <div className="flex items-center justify-between gap-3">
@@ -168,6 +211,93 @@ export default function PassportPage() {
           ))}
         </section>
       )}
+      </>
+      )}
+    </div>
+  )
+}
+
+function CoverCount({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <p className="text-[10px] font-bold tracking-[0.2em] text-gold/60 uppercase">{label}</p>
+      <p className="font-stamp text-2xl text-gold tabular-nums">{value}</p>
+    </div>
+  )
+}
+
+function VisasTab({ visas }: { visas: ReturnType<typeof computeVisas> }) {
+  if (visas.length === 0) {
+    return (
+      <section className="passport-paper rounded-[28px] p-8 text-center ring-1 ring-paper-dark">
+        <p className="font-stamp text-xl text-[#8a7650]">AUCUN VISA POUR L'INSTANT</p>
+        <p className="mx-auto mt-3 max-w-sm text-[15px] text-[#5b4a2a]">
+          Renseignez le pays de vos plongées : chaque nouveau pays appose un visa d'entrée sur ces pages.
+        </p>
+      </section>
+    )
+  }
+  return (
+    <section className="passport-paper rounded-[28px] p-4 ring-1 ring-paper-dark sm:p-8">
+      <p className="mb-4 font-stamp text-sm text-[#8a7650]">VISAS · {visas.length} PAYS</p>
+      <ol className="grid grid-cols-1 gap-x-4 gap-y-6 sm:grid-cols-2 lg:grid-cols-3">
+        {visas.map((v) => (
+          <li key={v.code}>
+            <Link to={`/dives/${v.firstDiveId}`} className="block rounded-3xl p-1 transition hover:bg-white/40">
+              <VisaStamp visa={v} />
+              <p className="mt-2 truncate px-2 text-center text-xs text-[#8a7650]">{v.sites.slice(0, 3).join(' · ')}{v.sites.length > 3 ? '…' : ''}</p>
+            </Link>
+          </li>
+        ))}
+      </ol>
+    </section>
+  )
+}
+
+function BadgesTab({ badges }: { badges: ReturnType<typeof evaluateBadges> }) {
+  const earned = badges.filter((b) => b.earned)
+  const locked = badges.filter((b) => !b.earned).sort((a, b) => b.progress - a.progress)
+  return (
+    <div className="flex flex-col gap-5">
+      <section className="card p-5">
+        <p className="mb-4 text-sm font-bold text-slate-700">
+          Obtenus · {earned.length}/{badges.length}
+        </p>
+        {earned.length ? (
+          <ul className="grid grid-cols-3 gap-x-3 gap-y-5 sm:grid-cols-4 lg:grid-cols-6">
+            {earned.map((b) => (
+              <li key={b.badge.id}>
+                {b.earnedDiveId ? (
+                  <Link to={`/dives/${b.earnedDiveId}`} className="block">
+                    <BadgeSeal state={b} />
+                  </Link>
+                ) : (
+                  <BadgeSeal state={b} />
+                )}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-slate-500">Votre premier badge arrive avec votre première plongée.</p>
+        )}
+      </section>
+      <section className="card p-5">
+        <p className="mb-4 text-sm font-bold text-slate-700">À débloquer</p>
+        <ul className="grid grid-cols-3 gap-x-3 gap-y-5 sm:grid-cols-4 lg:grid-cols-6">
+          {locked.map((b) => (
+            <li key={b.badge.id}>
+              <BadgeSeal state={b} />
+            </li>
+          ))}
+        </ul>
+      </section>
+      <Link to="/aquarium" className="card flex items-center gap-3 p-4 transition hover:bg-slate-50">
+        <span className="grid size-10 place-items-center rounded-2xl bg-teal-50 text-teal-600">
+          <Fish className="size-5" aria-hidden />
+        </span>
+        <span className="flex-1 font-semibold">Mon aquarium : la faune observée</span>
+        <ChevronRight className="size-5 text-slate-300" aria-hidden />
+      </Link>
     </div>
   )
 }

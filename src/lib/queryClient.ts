@@ -4,6 +4,8 @@ export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       staleTime: 30_000,
+      // Conservé une semaine : le cache est persisté sur l'appareil pour l'usage hors ligne
+      gcTime: 7 * 24 * 3600 * 1000,
       retry: 1,
       refetchOnWindowFocus: true,
     },
@@ -23,6 +25,9 @@ export const qk = {
   passport: ['passport'] as const,
   stamps: ['stamps'] as const,
   documents: ['documents'] as const,
+  outbox: ['outbox'] as const,
+  diveProfile: (id: string) => ['dives', 'profile', id] as const,
+  validations: (id: string) => ['dives', 'validations', id] as const,
   signed: (bucket: string, paths: string[]) => ['signed', bucket, ...paths] as const,
 }
 
