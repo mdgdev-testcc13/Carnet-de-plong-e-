@@ -132,14 +132,24 @@ Sans `RESEND_API_KEY`, la fonction tourne en simulation : elle liste les e-mails
 
 ### E-mails de connexion en français
 
-Dans *Authentication › Emails › Templates*, collez les modèles de [`supabase/templates/`](supabase/templates/) :
+Les modèles sont dans [`supabase/templates/`](supabase/templates/) :
 - `confirmation.html` pour « Confirm signup » ;
 - `recovery.html` pour « Reset password » ;
 - `email-change.html` pour « Change email address ».
 
-Le sujet conseillé est indiqué en tête de chaque fichier.
+Collez-les dans *Authentication › Emails › Templates* ; le sujet conseillé est indiqué en tête de chaque fichier.
+> Depuis juin 2026, un **projet gratuit** qui utilise l'e-mail par défaut de Supabase ne peut plus modifier ses modèles : branchez d'abord un SMTP (ci-dessous).
 
-**Inviter d'autres plongeurs :** le service d'e-mail intégré à Supabase est très limité. Il n'envoie qu'aux membres de l'équipe du projet, avec quelques messages par heure. Branchez un SMTP dans *Authentication › Emails › SMTP Settings*, par exemple Resend : hôte `smtp.resend.com`, port `465`, utilisateur `resend`, mot de passe = votre clé API, et un expéditeur sur un domaine vérifié.
+### Inviter d'autres plongeurs
+
+Le service d'e-mail par défaut de Supabase n'envoie **qu'aux membres de l'équipe du projet** (votre organisation Supabase), à raison de **2 messages par heure**. Les autres personnes ne reçoivent ni le lien de confirmation ni celui de réinitialisation.
+
+- **Pour quelques proches, sans rien configurer** : créez leur compte vous-même dans *Authentication › Users › Add user › Create new user*, avec un mot de passe et « Auto Confirm User » coché. Ils peuvent se connecter tout de suite. En cas d'oubli, changez leur mot de passe au même endroit.
+- **Pour des inscriptions libres** : branchez un SMTP dans *Authentication › Emails › SMTP Settings*, par exemple Resend : hôte `smtp.resend.com`, port `465`, utilisateur `resend`, mot de passe = votre clé API. L'expéditeur doit être une adresse d'un **domaine vérifié** chez Resend (un nom de domaine coûte une dizaine d'euros par an). Ajustez ensuite la limite d'envoi dans *Authentication › Rate Limits*.
+
+### Limites de l'offre gratuite de Supabase
+
+50 000 utilisateurs actifs par mois, base de 500 Mo, **1 Go de fichiers**, **5 Go de trafic par mois**, 2 projets. Pour un carnet de plongée, ce sont les **photos** qui comptent : environ 400 Ko chacune une fois compressées, soit environ 2 500 photos au total. Un projet gratuit est **mis en pause après une semaine sans activité** : il se réactive depuis le tableau de bord, et vos données sont conservées. L'offre Pro (25 $/mois) lève ces limites.
 
 ---
 
