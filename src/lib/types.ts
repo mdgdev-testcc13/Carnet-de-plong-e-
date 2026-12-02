@@ -1,0 +1,72 @@
+/**
+ * Types « métier » utilisés par l'interface.
+ * Les vues SQL renvoient des colonnes typées nullables par Supabase : on les
+ * convertit vers ces types non nullables (les contraintes SQL le garantissent).
+ */
+import type { Database } from './database.types'
+
+type Tables = Database['public']['Tables']
+
+export type TechnicalValue = string | number
+export type TechnicalParams = Record<string, TechnicalValue>
+
+export type Dive = Omit<Tables['dives']['Row'], 'technical'> & {
+  technical: TechnicalParams
+}
+
+export type DiveEntry = Dive & {
+  dive_number: number
+  photo_count: number
+  cover_path: string | null
+}
+
+export type DivePhoto = Tables['dive_photos']['Row']
+export type Profile = Tables['profiles']['Row']
+export type Passport = Tables['passports']['Row']
+
+export type StampShape = 'round' | 'rect' | 'hex'
+export type StampInk = 'lagoon' | 'teal' | 'blue' | 'indigo' | 'crimson'
+
+export type PassportStamp = Omit<Tables['passport_stamps']['Row'], 'shape' | 'ink'> & {
+  shape: StampShape
+  ink: StampInk
+}
+
+export type DocumentCategory =
+  | 'certification'
+  | 'specialty'
+  | 'card'
+  | 'license'
+  | 'medical'
+  | 'insurance'
+  | 'other'
+
+export type DiveDocument = Omit<Tables['documents']['Row'], 'category'> & {
+  category: DocumentCategory
+}
+
+export type DiveStats = {
+  total_dives: number
+  total_minutes: number
+  max_depth_m: number | null
+  last_dive_at: string | null
+  record_dive_id: string | null
+  record_site_name: string | null
+  record_started_at: string | null
+}
+
+/** Valeurs saisies dans le formulaire de plongée (avant conversion). */
+export type DiveInput = {
+  started_at: string
+  duration_min: number
+  max_depth_m: number
+  site_name: string
+  location: string | null
+  latitude: number | null
+  longitude: number | null
+  map_url: string | null
+  buddy: string | null
+  dive_center: string | null
+  notes: string | null
+  technical: TechnicalParams
+}

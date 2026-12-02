@@ -1,0 +1,204 @@
+import { Link } from 'react-router'
+import { ArrowDown, ChevronRight, Clock, Hash, Plus, Stamp, TriangleAlert } from 'lucide-react'
+import { useDisplayName } from '@/hooks/useProfile'
+import { useDiveStats } from '@/hooks/useStats'
+import { useDiveLog } from '@/hooks/useDives'
+import { useStamps } from '@/hooks/usePassport'
+import { useDocuments } from '@/hooks/useDocuments'
+import { useSignedUrls } from '@/hooks/useSignedUrls'
+import { BUCKETS } from '@/lib/supabase'
+import { expiryLabel, expiryStatus } from '@/lib/documents'
+import {
+  formatDate,
+  formatDepth,
+  formatHoursDecimal,
+  formatRelativeDays,
+  splitDuration,
+} from '@/lib/format'
+import { StatCard } from '@/components/StatCard'
+import { DiveListItem } from '@/components/DiveListItem'
+import { PassportStamp } from '@/components/PassportStamp'
+import { DiverIllustration, WaveDecor } from '@/components/Brand'
+import { ButtonLink } from '@/components/ui/Button'
+import { EmptyState, ErrorState, Skeleton } from '@/components/ui/Feedback'
+import { SectionTitle } from '@/components/ui/PageHeader'
+
+function greeting() {
+  const h = new Date().getHours()
+  if (h < 5 || h >= 18) return 'Bonsoir'
+  return 'Bonjour'
+}
+
+export default function DashboardPage() {
+  const name = useDisplayName()
+  const stats = useDiveStats()
+  const dives = useDiveLog()
+  const stamps = useStamps()
+  const documents = useDocuments()
+
+  const recent = (dives.data ?? []).slice(0, 4)
+  const covers = useSignedUrls(
+    BUCKETS.divePhotos,
+    recent.map((d) => d.cover_path),
+  )
+  const lastStamps = (stamps.data ?? []).slice(-3).reverse()
+  const alerts = (documents.data ?? [])
+    .map((doc) => ({ doc, status: expiryStatus(doc.expires_on) }))
+    .filter(({ status }) => status.kind === 'soon' || status.kind === 'expired')
+
+  const s = stats.data
+  const { hours, minutes } = splitDuration(s?.total_minutes)
+  const isEmpty = s && s.total_dives === 0
+
+  return (
+    <div className="flex flex-col gap-7 animate-fade-up">
+      <div>
+        <p className="text-[15px] font-medium text-slate-500">{greeting()},</p>
+        <h1 className="truncate text-[28px] leading-tight font-extrabold tracking-tight text-slate-900 sm:text-4xl">{name}</h1>
+      </div>
+
+      {stats.isError ? (
+        <ErrorState error={stats.error} onRetry={() => stats.refetch()} />
+      ) : (
+        <section aria-label="Statistiques" className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+          {/* Carte héros : temps total */}
+          <div className="relative overflow-hidden rounded-[28px] bg-gradient-to-br from-ocean-950 via-ocean-800 to-[#1a6fa8] p-5 text-white shadow-float col-span-2 sm:p-6 lg:col-span-3">
+            <WaveDecor />
+            <div className="relative flex items-center gap-2 text-sm font-semibold text-ocean-100">
+              <span className="grid size-8 place-items-center rounded-xl bg-white/15 backdrop-blur">
+                <Clock className="size-4" aria-hidden />
+              </span>
+              Temps total sous l'eau
+            </div>
+            {stats.isPending ? (
+              <Skeleton className="relative mt-5 h-14 w-48 bg-white/15" />
+            ) : (
+              <p className="relative mt-4 flex items-baseline gap-1 font-extrabold tracking-tight tabular-nums">
+                <span className="text-[56px] leading-none sm:text-7xl">{hours}</span>
+                <span className="mr-2 text-2xl text-ocean-200">h</span>
+                <span className="text-[40px] leading-none sm:text-5xl">{String(minutes).padStart(2, '0')}</span>
+                <span className="text-2xl text-ocean-200">min</span>
+              </p>
+            )}
+            <p className="relative mt-3 text-[15px] text-ocean-100/80">
+              {s ? (
+                <>
+                  soit <strong className="text-white">{formatHoursDecimal(s.total_minutes)}</strong> d'immersion
+                </>
+              ) : (
+                ' '
+              )}
+            </p>
+          </div>
+
+          <StatCard
+            icon={<ArrowDown className="size-5" />}
+            label="Record de profondeur"
+            value={stats.isPending ? <Skeleton className="mt-1 h-8 w-24" /> : formatDepth(s?.max_depth_m)}
+            detail={
+              s?.record_site_name && s.record_started_at
+                ? `${s.record_site_name} · ${formatDate(s.record_started_at)}`
+                : 'Votre plus grande profondeur'
+            }
+            to={s?.record_dive_id ? `/dives/${s.record_dive_id}` : undefined}
+            accent="indigo"
+          />
+          <StatCard
+            icon={<Hash className="size-5" />}
+            label="Plongées enregistrées"
+            value={stats.isPending ? <Skeleton className="mt-1 h-8 w-16" /> : (s?.total_dives ?? 0)}
+            detail={s?.last_dive_at ? `Dernière ${formatRelativeDays(s.last_dive_at)}` : 'Aucune pour le moment'}
+            to="/dives"
+            accent="lagoon"
+          />
+          <StatCard
+            icon={<Stamp className="size-5" />}
+            label="Tampons au passeport"
+            value={stamps.isPending ? <Skeleton className="mt-1 h-8 w-16" /> : (stamps.data?.length ?? 0)}
+            detail="Un tampon par plongée"
+            to="/passport"
+            className="max-lg:hidden"
+          />
+        </section>
+      )}
+
+      {/* Alertes documents */}
+      {alerts.length > 0 && (
+        <Link
+          to="/documents"
+          className="flex items-center gap-3 rounded-3xl border border-amber-200 bg-amber-50 p-4 transition hover:bg-amber-100/70"
+        >
+          <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-amber-100 text-amber-700">
+            <TriangleAlert className="size-5" aria-hidden />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="font-bold text-amber-950">
+              {alerts.length === 1 ? '1 document à renouveler' : `${alerts.length} documents à renouveler`}
+            </p>
+            <p className="truncate text-sm text-amber-800">
+              {alerts.map(({ doc, status }) => `${doc.title} (${expiryLabel(status).toLowerCase()})`).join(' · ')}
+            </p>
+          </div>
+          <ChevronRight className="size-5 shrink-0 text-amber-700" aria-hidden />
+        </Link>
+      )}
+
+      {isEmpty ? (
+        <div className="card">
+          <EmptyState
+            illustration={<DiverIllustration />}
+            title="Votre carnet attend sa première plongée"
+            description="Ajoutez une plongée : vos heures et votre record se calculent tout seuls, et un premier tampon arrive dans votre passeport."
+            action={
+              <ButtonLink to="/dives/new" size="lg" icon={<Plus className="size-5" />}>
+                Enregistrer une plongée
+              </ButtonLink>
+            }
+          />
+        </div>
+      ) : (
+        <div className="grid gap-7 lg:grid-cols-[1.4fr_1fr]">
+          <section>
+            <SectionTitle
+              action={
+                <Link to="/dives" className="text-sm font-bold text-ocean-700 hover:underline">
+                  Tout voir
+                </Link>
+              }
+            >
+              Dernières plongées
+            </SectionTitle>
+            <div className="-mx-2.5 flex flex-col">
+              {dives.isPending
+                ? Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="mx-2.5 my-1.5 h-[76px]" />)
+                : recent.map((dive) => <DiveListItem key={dive.id} dive={dive} coverUrl={covers.data?.[dive.cover_path ?? '']} />)}
+            </div>
+          </section>
+
+          <section>
+            <SectionTitle
+              action={
+                <Link to="/passport" className="text-sm font-bold text-ocean-700 hover:underline">
+                  Ouvrir
+                </Link>
+              }
+            >
+              Derniers tampons
+            </SectionTitle>
+            <Link to="/passport" className="passport-paper block rounded-3xl p-4 ring-1 ring-paper-dark transition hover:shadow-card">
+              {stamps.isPending ? (
+                <Skeleton className="h-28 bg-paper-dark/60" />
+              ) : (
+                <div className="grid grid-cols-3 gap-3">
+                  {lastStamps.map((stamp) => (
+                    <PassportStamp key={stamp.id} stamp={stamp} texture={false} />
+                  ))}
+                </div>
+              )}
+            </Link>
+          </section>
+        </div>
+      )}
+    </div>
+  )
+}

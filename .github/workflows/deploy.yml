@@ -1,0 +1,77 @@
+name: CI & déploiement GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Vérifier et construire
+    runs-on: ubuntu-latest
+    outputs:
+      deployable: ${{ steps.config.outputs.deployable }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+
+      - name: Secrets Supabase présents ?
+        id: config
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          if [ -n "$VITE_SUPABASE_URL" ] && [ -n "$VITE_SUPABASE_PUBLISHABLE_KEY" ]; then
+            echo "deployable=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Secrets VITE_SUPABASE_URL / VITE_SUPABASE_PUBLISHABLE_KEY absents : build de vérification uniquement, pas de déploiement."
+            echo "deployable=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+          VITE_AUTH_GOOGLE: ${{ vars.VITE_AUTH_GOOGLE }}
+          # Sous-chemin GitHub Pages (/<nom-du-depot>/). Mettre la variable VITE_BASE_PATH à "/" pour un domaine personnalisé.
+          VITE_BASE_PATH: ${{ vars.VITE_BASE_PATH || format('/{0}/', github.event.repository.name) }}
+        run: |
+          npm run build
+          # Routage côté client : GitHub Pages sert 404.html pour les URL profondes
+          cp dist/index.html dist/404.html
+
+      - uses: actions/upload-pages-artifact@v3
+        if: github.event_name != 'pull_request' && steps.config.outputs.deployable == 'true'
+        with:
+          path: dist
+
+  deploy:
+    name: Déployer sur GitHub Pages
+    needs: build
+    if: github.event_name != 'pull_request' && needs.build.outputs.deployable == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,139 @@
+@import 'tailwindcss';
+
+/* -----------------------------------------------------------------------------
+   Thème : bleus océan profonds, accents lagon, neutres « écume ».
+   ----------------------------------------------------------------------------- */
+@theme {
+  --font-sans: 'Plus Jakarta Sans Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-stamp: 'Special Elite', 'Courier New', ui-monospace, monospace;
+
+  --color-foam: #f2f6fa;
+
+  --color-ocean-50: #eef6ff;
+  --color-ocean-100: #d9ebff;
+  --color-ocean-200: #b6d6fb;
+  --color-ocean-300: #84b8f2;
+  --color-ocean-400: #4d92e3;
+  --color-ocean-500: #2a72cf;
+  --color-ocean-600: #1d59ae;
+  --color-ocean-700: #19478c;
+  --color-ocean-800: #173b70;
+  --color-ocean-900: #142f57;
+  --color-ocean-950: #0b1c36;
+
+  --color-lagoon-200: #a5f3e4;
+  --color-lagoon-300: #5eead4;
+  --color-lagoon-400: #2dd4bf;
+  --color-lagoon-500: #14b8a6;
+  --color-lagoon-600: #0d9488;
+
+  --color-paper: #f7f1e3;
+  --color-paper-dark: #ebe1c8;
+  --color-gold: #d4b062;
+
+  --shadow-card: 0 1px 2px rgb(11 28 54 / 0.04), 0 8px 24px -12px rgb(11 28 54 / 0.12);
+  --shadow-float: 0 10px 30px -10px rgb(11 28 54 / 0.45);
+
+  --animate-stamp-in: stamp-in 650ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+  --animate-fade-up: fade-up 400ms ease-out both;
+
+  @keyframes stamp-in {
+    0% {
+      opacity: 0;
+      transform: scale(1.9) rotate(var(--stamp-rot, 0deg));
+      filter: blur(3px);
+    }
+    55% {
+      opacity: 1;
+      transform: scale(0.92) rotate(var(--stamp-rot, 0deg));
+      filter: blur(0);
+    }
+    100% {
+      opacity: 1;
+      transform: scale(1) rotate(var(--stamp-rot, 0deg));
+    }
+  }
+
+  @keyframes fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-foam font-sans text-slate-900 antialiased;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-ocean-500;
+  }
+
+  /* Boîtes de dialogue natives (<dialog>) */
+  dialog::backdrop {
+    background: rgb(4 18 43 / 0.55);
+    backdrop-filter: blur(3px);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 1ms !important;
+      transition-duration: 1ms !important;
+    }
+  }
+}
+
+@layer components {
+  /* Champs de formulaire : 16px minimum pour éviter le zoom automatique d'iOS */
+  .input {
+    @apply h-12 w-full rounded-2xl border border-slate-200 bg-white px-4 text-base text-slate-900 transition outline-none placeholder:text-slate-400 focus:border-ocean-400 focus:ring-4 focus:ring-ocean-500/15 disabled:bg-slate-50 disabled:text-slate-500 aria-invalid:border-rose-400 aria-invalid:ring-rose-500/15;
+  }
+
+  .card {
+    @apply rounded-3xl border border-slate-200/70 bg-white shadow-card;
+  }
+
+  /* Papier du passeport : guilloché discret */
+  .passport-paper {
+    background-color: var(--color-paper);
+    background-image:
+      radial-gradient(circle at 50% 50%, rgb(255 255 255 / 0.55), transparent 70%),
+      repeating-radial-gradient(circle at 0 0, transparent 0 14px, rgb(160 130 70 / 0.07) 14px 15px),
+      repeating-radial-gradient(circle at 100% 100%, transparent 0 14px, rgb(30 80 140 / 0.05) 14px 15px);
+  }
+
+  .passport-cover {
+    background-color: #0e2747;
+    background-image:
+      radial-gradient(120% 80% at 20% 0%, rgb(255 255 255 / 0.12), transparent 60%),
+      repeating-linear-gradient(45deg, rgb(255 255 255 / 0.025) 0 2px, transparent 2px 6px);
+  }
+}
+
+@utility pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+@utility pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
