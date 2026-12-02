@@ -123,13 +123,14 @@ export async function exportLogbookPdf({ dives, profile, passport, displayName }
       5: { cellWidth: 17, halign: 'right' },
       6: { cellWidth: 44 },
       7: { cellWidth: 36 },
-      8: { cellWidth: 45, minCellHeight: 14 },
+      8: { cellWidth: 45, minCellHeight: 17, valign: 'top', fontSize: 7.5 },
     },
     didDrawCell: (data) => {
       if (data.section !== 'body' || data.column.index !== 8) return
       const dive = chrono[data.row.index]
       const sig = dive ? validated.get(dive.id)?.signature_svg : null
-      if (sig) drawSignature(doc, sig, data.cell.x + data.cell.width - 22, data.cell.y + 1, 21, data.cell.height - 2)
+      // Signature sous le nom du moniteur (moitié basse de la cellule)
+      if (sig) drawSignature(doc, sig, data.cell.x + 2, data.cell.y + data.cell.height * 0.4, data.cell.width - 4, data.cell.height * 0.58)
     },
     didDrawPage: () => {
       const H = doc.internal.pageSize.getHeight()
