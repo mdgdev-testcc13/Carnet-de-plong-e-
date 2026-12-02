@@ -9,6 +9,17 @@ Application web **mobile-first** pour tenir son carnet de plongée sous-marine :
 - **Comptes Supabase** : e-mail et mot de passe (Google en option). Chaque utilisateur ne voit que ses propres données (RLS).
 - Installable sur l'écran d'accueil (PWA), synchronisation en temps réel entre appareils, export CSV.
 
+![Aperçu mobile : tableau de bord, fiche de plongée, passeport, documents, nouveau tampon](docs/apercu-mobile.jpg)
+
+<details>
+<summary>Aperçu sur ordinateur</summary>
+
+![Tableau de bord sur ordinateur](docs/apercu-ordinateur.jpg)
+
+</details>
+
+*Captures réalisées avec des données de démonstration.*
+
 **Stack** : Vite · React 19 · TypeScript · Tailwind CSS 4 · TanStack Query · React Router · Supabase (Auth, PostgreSQL, Storage, Realtime).
 
 L'architecture détaillée (schéma SQL, RLS, Storage, flux de tamponnage) est dans [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
