@@ -472,7 +472,11 @@ drop policy if exists "passport_stamps_select_own" on public.passport_stamps;
 create policy "passport_stamps_select_own" on public.passport_stamps
   for select to authenticated using (user_id = (select auth.uid()));
 
--- Privilèges : rien pour les visiteurs anonymes, lecture seule sur passeport/tampons/vues.
+-- Privilèges explicites : le script fonctionne que l'option Supabase
+-- « Grant API access to new tables automatically » soit activée ou non (désactivée conseillé).
+-- Rien pour les visiteurs anonymes, lecture seule sur passeport/tampons/vues.
+grant usage on schema public to authenticated;
+
 revoke all on public.profiles, public.dives, public.dive_photos, public.documents,
               public.passports, public.passport_stamps, public.dive_log, public.dive_stats
   from anon;
