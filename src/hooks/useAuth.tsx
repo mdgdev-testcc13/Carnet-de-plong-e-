@@ -37,6 +37,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null)
   const [loading, setLoading] = useState(true)
   const [passwordRecovery, setPasswordRecovery] = useState(false)
+  // Profil utilisateur relu sur le serveur (photo, logo… modifiés depuis un autre appareil)
+  const [freshUser, setFreshUser] = useState<User | null>(null)
 
   useEffect(() => {
     let active = true
@@ -46,11 +48,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSession(data.session)
       syncLogo(data.session)
       setLoading(false)
-      // Relit le compte au démarrage : un logo choisi sur un autre appareil s'applique aussitôt
+      // Relit le compte au démarrage : photo et logo choisis sur un autre appareil s'appliquent aussitôt
       if (data.session && navigator.onLine) {
         void supabase.auth.getUser().then(({ data: fresh }) => {
-          const logo = fresh.user?.user_metadata?.logo
-          if (active && isLogoId(logo)) setLogo(logo)
+          if (!active || !fresh.user) return
+          setFreshUser(fresh.user)
+          const logo = fresh.user.user_metadata?.logo
+          if (isLogoId(logo)) setLogo(logo)
         })
       }
     })
@@ -59,6 +63,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (next && claimCache(next.user.id)) void wipeLocalData()
       setSession(next)
       syncLogo(next)
+      // INITIAL_SESSION vient du stockage local (éventuellement ancien) ; les autres événements sont frais
+      if (event !== 'INITIAL_SESSION') setFreshUser(next?.user ?? null)
       setLoading(false)
       if (event === 'PASSWORD_RECOVERY') setPasswordRecovery(true)
       if (event === 'SIGNED_OUT') void wipeLocalData()
@@ -73,7 +79,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const value = useMemo<AuthContextValue>(
     () => ({
       session,
-      user: session?.user ?? null,
+      user: session ? (freshUser?.id === session.user.id ? freshUser : session.user) : null,
       loading,
       passwordRecovery,
       clearPasswordRecovery: () => setPasswordRecovery(false),
@@ -83,7 +89,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         await wipeLocalData()
       },
     }),
-    [session, loading, passwordRecovery],
+    [session, freshUser, loading, passwordRecovery],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

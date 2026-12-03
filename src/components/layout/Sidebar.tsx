@@ -3,9 +3,9 @@ import { LogOut, Plus } from 'lucide-react'
 import { SIDEBAR_ITEMS } from './nav'
 import { Logo } from '../Brand'
 import { cn } from '../ui/cn'
+import { Avatar } from '../Avatar'
 import { useAuth } from '@/hooks/useAuth'
 import { useDisplayName, useProfile } from '@/hooks/useProfile'
-import { initials } from '@/lib/format'
 
 /** Navigation latérale (ordinateur / tablette paysage). */
 export function Sidebar() {
@@ -51,9 +51,7 @@ export function Sidebar() {
       </nav>
 
       <div className="mt-auto flex items-center gap-3 rounded-2xl border border-slate-200/70 bg-white p-3">
-        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-lagoon-400 to-ocean-600 text-sm font-bold text-white">
-          {initials(name)}
-        </span>
+        <Avatar className="size-10 text-sm" />
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-bold text-slate-900">{name}</p>
           <p className="truncate text-xs text-slate-500">{profile?.certification_level || 'Plongeur'}</p>

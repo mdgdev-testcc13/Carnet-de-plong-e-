@@ -1,6 +1,6 @@
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
-import { BellRing, ChevronRight, Download, FileText, Fish, FolderLock, KeyRound, LogOut, Map, Stamp, ChartColumn, Trash2 } from 'lucide-react'
+import { BellRing, Camera, ChevronRight, Download, FileText, Fish, FolderLock, KeyRound, LogOut, Map, Stamp, ChartColumn, Trash2 } from 'lucide-react'
 import { useAuth, useUser } from '@/hooks/useAuth'
 import { useDeleteAccount, useDisplayName, useProfile, useUpdateProfile } from '@/hooks/useProfile'
 import { usePassport } from '@/hooks/usePassport'
@@ -10,7 +10,6 @@ import { useDiveLog } from '@/hooks/useDives'
 import { supabase } from '@/lib/supabase'
 import { errorMessage } from '@/lib/errors'
 import { downloadDivesCsv } from '@/lib/export'
-import { initials } from '@/lib/format'
 import type { Profile } from '@/lib/types'
 import { Button } from '@/components/ui/Button'
 import { ChipSelect } from '@/components/ui/ChipSelect'
@@ -22,6 +21,8 @@ import { PasswordInput } from './auth/PasswordInput'
 import { chooseLogo, useLogo } from '@/hooks/useLogo'
 import { DEFAULT_LOGO, LOGOS, type LogoId } from '@/lib/logos'
 import { cn } from '@/components/ui/cn'
+import { Avatar } from '@/components/Avatar'
+import { useAvatarPath, useUpdateAvatar } from '@/hooks/useAvatar'
 
 const LEVELS = ['Niveau 1', 'Niveau 2', 'Niveau 3', 'Niveau 4', 'Open Water', 'Advanced OW', 'Rescue', 'Moniteur']
 
@@ -80,9 +81,7 @@ function ProfileContent({ profile }: { profile: Profile | null }) {
       <PageHeader title="Profil" />
 
       <div className="flex items-center gap-4">
-        <span className="grid size-16 shrink-0 place-items-center rounded-full bg-gradient-to-br from-lagoon-400 to-ocean-600 text-xl font-extrabold text-white ring-4 ring-white">
-          {initials(name)}
-        </span>
+        <ProfilePhoto />
         <div className="min-w-0">
           <p className="truncate text-xl font-extrabold text-slate-900">{name}</p>
           <p className="truncate text-[15px] text-slate-500">{user.email}</p>
@@ -365,5 +364,52 @@ function AppearanceSection() {
         </p>
       </div>
     </section>
+  )
+}
+
+/** Photo de profil : appareil photo / galerie, recadrée en carré. */
+function ProfilePhoto() {
+  const toast = useToast()
+  const input = useRef<HTMLInputElement>(null)
+  const hasPhoto = Boolean(useAvatarPath())
+  const update = useUpdateAvatar()
+
+  const run = (file: File | null) =>
+    update.mutate(file, {
+      onSuccess: (path) => toast.success(path ? 'Photo de profil mise à jour.' : 'Photo de profil retirée.'),
+      onError: (err) => toast.error(navigator.onLine ? errorMessage(err) : 'Connexion requise pour changer la photo.'),
+    })
+
+  return (
+    <div className="flex shrink-0 flex-col items-center gap-1">
+      <button
+        type="button"
+        onClick={() => input.current?.click()}
+        disabled={update.isPending}
+        className="group relative rounded-full ring-4 ring-white"
+        aria-label={hasPhoto ? 'Changer la photo de profil' : 'Ajouter une photo de profil'}
+      >
+        <Avatar className={cn('size-20 text-2xl font-extrabold', update.isPending && 'opacity-60')} />
+        <span className="absolute -right-1 -bottom-1 grid size-8 place-items-center rounded-full bg-ocean-600 text-white shadow-md ring-2 ring-white transition group-hover:bg-ocean-700">
+          <Camera className="size-4" aria-hidden />
+        </span>
+      </button>
+      {hasPhoto && (
+        <button type="button" onClick={() => run(null)} disabled={update.isPending} className="text-xs font-semibold text-slate-400 hover:text-rose-600">
+          Retirer
+        </button>
+      )}
+      <input
+        ref={input}
+        type="file"
+        accept="image/*"
+        hidden
+        onChange={(e) => {
+          const f = e.target.files?.[0]
+          e.target.value = ''
+          if (f) run(f)
+        }}
+      />
+    </div>
   )
 }

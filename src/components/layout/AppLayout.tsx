@@ -7,11 +7,10 @@ import { Sidebar } from './Sidebar'
 import { Logo } from '../Brand'
 import { FullPageSpinner } from '../ui/Feedback'
 import { useUser } from '@/hooks/useAuth'
-import { useDisplayName } from '@/hooks/useProfile'
 import { useRealtimeSync } from '@/hooks/useRealtimeSync'
 import { useOutboxSync } from '@/hooks/useOutbox'
 import { OfflineBanner } from '../OfflineBanner'
-import { initials } from '@/lib/format'
+import { Avatar } from '../Avatar'
 import { cn } from '../ui/cn'
 
 /** Pages de saisie : on masque la barre du bas pour laisser place au bouton Enregistrer. */
@@ -19,7 +18,6 @@ const FOCUS_ROUTES = [/^\/dives\/new$/, /^\/dives\/[^/]+\/edit$/]
 
 export function AppLayout() {
   const user = useUser()
-  const name = useDisplayName()
   const { pathname } = useLocation()
   const focus = FOCUS_ROUTES.some((r) => r.test(pathname))
 
@@ -46,12 +44,8 @@ export function AppLayout() {
               <Logo className="size-9" />
               <span className="text-[17px] font-extrabold tracking-tight text-slate-900">Carnet</span>
             </Link>
-            <Link
-              to="/profile"
-              aria-label="Mon profil"
-              className="grid size-10 place-items-center rounded-full bg-gradient-to-br from-lagoon-400 to-ocean-600 text-sm font-bold text-white ring-4 ring-white"
-            >
-              {initials(name)}
+            <Link to="/profile" aria-label="Mon profil" className="rounded-full ring-4 ring-white">
+              <Avatar className="size-10 text-sm" />
             </Link>
           </header>
         )}

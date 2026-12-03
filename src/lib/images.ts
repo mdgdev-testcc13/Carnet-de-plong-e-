@@ -58,3 +58,24 @@ function guessImageType(name: string): string {
   if (ext === 'png' || ext === 'webp' || ext === 'gif') return `image/${ext}`
   return 'image/jpeg'
 }
+
+/** Photo de profil : recadrage carré au centre, 512 px, JPEG. */
+export async function prepareAvatar(file: File, size = 512): Promise<Blob> {
+  const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' })
+  const side = Math.min(bitmap.width, bitmap.height)
+  const sx = (bitmap.width - side) / 2
+  const sy = (bitmap.height - side) / 2
+  const out = Math.min(size, side)
+  const canvas = document.createElement('canvas')
+  canvas.width = out
+  canvas.height = out
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw new Error('Canvas indisponible')
+  ctx.fillStyle = '#ffffff'
+  ctx.fillRect(0, 0, out, out)
+  ctx.drawImage(bitmap, sx, sy, side, side, 0, 0, out, out)
+  bitmap.close()
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.88))
+  if (!blob) throw new Error('Format de photo non pris en charge')
+  return blob
+}

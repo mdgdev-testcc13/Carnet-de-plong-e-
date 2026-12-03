@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router'
-import { ChevronRight, Fish, Plus } from 'lucide-react'
+import { ChevronRight, Fish, Plus, UserRound } from 'lucide-react'
+import { useAvatarUrl } from '@/hooks/useAvatar'
 import { usePassport, useStamps } from '@/hooks/usePassport'
 import { useDiveLog } from '@/hooks/useDives'
 import { computeVisas } from '@/lib/visas'
@@ -76,12 +77,15 @@ export default function PassportPage() {
           <CoverEmblem />
         </div>
 
-        <dl className="relative mt-8 grid grid-cols-2 gap-x-6 gap-y-3 text-sm sm:grid-cols-4">
-          <CoverField label="Titulaire" value={name} />
-          <CoverField label="Niveau" value={profile?.certification_level || '—'} />
-          <CoverField label="N° de passeport" value={passport?.passport_number ?? '—'} mono />
-          <CoverField label="Délivré le" value={passport ? formatInstant(passport.issued_at) : '—'} />
-        </dl>
+        <div className="relative mt-7 flex items-start gap-4">
+          <PassportPhoto />
+          <dl className="grid min-w-0 flex-1 grid-cols-2 gap-x-5 gap-y-3 text-sm sm:grid-cols-4">
+            <CoverField label="Titulaire" value={name} />
+            <CoverField label="Niveau" value={profile?.certification_level || '—'} />
+            <CoverField label="N° de passeport" value={passport?.passport_number ?? '—'} mono />
+            <CoverField label="Délivré le" value={passport ? formatInstant(passport.issued_at) : '—'} />
+          </dl>
+        </div>
         <div className="relative mt-6 grid grid-cols-3 border-t border-gold/25 pt-4 text-sm">
           <CoverCount label="Tampons" value={padNumber(count)} />
           <CoverCount label="Visas" value={padNumber(visas.length, 2)} />
@@ -299,6 +303,27 @@ function BadgesTab({ badges }: { badges: ReturnType<typeof evaluateBadges> }) {
         <ChevronRight className="size-5 text-slate-300" aria-hidden />
       </Link>
     </div>
+  )
+}
+
+/** Photo d'identité du passeport = photo de profil */
+function PassportPhoto() {
+  const { path, url } = useAvatarUrl()
+  return (
+    <Link
+      to="/profile"
+      className="block h-[92px] w-[72px] shrink-0 overflow-hidden rounded-lg bg-white/5 ring-1 ring-gold/50"
+      aria-label={path ? 'Photo du titulaire (modifier dans le profil)' : 'Ajouter une photo dans le profil'}
+    >
+      {path && url ? (
+        <img src={url} alt="" className="h-full w-full object-cover saturate-[.85]" draggable={false} />
+      ) : (
+        <span className="flex h-full flex-col items-center justify-center gap-1 text-gold/50">
+          <UserRound className="size-8" aria-hidden />
+          <span className="text-[9px] font-bold tracking-widest uppercase">Photo</span>
+        </span>
+      )}
+    </Link>
   )
 }
 
