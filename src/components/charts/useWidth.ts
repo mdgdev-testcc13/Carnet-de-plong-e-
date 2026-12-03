@@ -28,12 +28,13 @@ export function niceTicks(max: number, count = 4): number[] {
   return ticks
 }
 
+/** Couleurs des graphiques : variables CSS (s'adaptent au mode sombre, voir index.css) */
 export const CHART = {
-  series: '#1d59ae', // ocean-600
-  seriesHover: '#2a72cf', // ocean-500
-  wash: 'rgba(29, 89, 174, 0.10)',
-  grid: '#e2e8f0', // slate-200
-  axisText: '#64748b', // slate-500
-  text: '#0f172a', // slate-900
-  surface: '#ffffff',
+  series: 'var(--chart-series, #1d59ae)',
+  seriesHover: 'var(--chart-series-hover, #2a72cf)',
+  wash: 'var(--chart-wash, rgba(29, 89, 174, 0.10))',
+  grid: 'var(--chart-grid, #e2e8f0)',
+  axisText: 'var(--chart-axis, #64748b)',
+  text: 'var(--chart-text, #0f172a)',
+  surface: 'var(--surface, #ffffff)',
 }

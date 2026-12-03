@@ -61,3 +61,18 @@ describe('visas & aquarium', () => {
     expect(aq[0]).toMatchObject({ name: 'Poulpe', count: 2, lastSite: 'Site 2' })
   })
 })
+
+describe('historique antérieur', () => {
+  it('compte les plongées et heures d’avant le carnet', () => {
+    const states = evaluateBadges([], { dives: 30, minutes: 700 })
+    const get = (id: string) => states.find((s) => s.badge.id === id)!
+    expect(get('d25').earned).toBe(true)
+    expect(get('d25').earnedBefore).toBe(true)
+    expect(get('d25').progressLabel).toBe('Obtenu (historique)')
+    expect(get('d50').earned).toBe(false)
+    expect(get('d50').progressLabel).toBe('30 / 50')
+    expect(get('h10').earned).toBe(true)
+    expect(get('first').earned).toBe(true)
+    expect(get('night').earned).toBe(false)
+  })
+})

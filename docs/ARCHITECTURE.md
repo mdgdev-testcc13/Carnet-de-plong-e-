@@ -44,7 +44,8 @@ flowchart LR
 ├── supabase/
 │   ├── migrations/
 │   │   ├── 20261202000000_init.sql      tables, RLS, triggers de tampons, vues, buckets
-│   │   └── 20261202100000_features.sql  pays/faune, profils, validation, rappels, suppression de compte
+│   │   ├── 20261202100000_features.sql  pays/faune, profils, validation, rappels, suppression de compte
+│   │   └── 20261203100000_logbook_plus.sql  historique, note, urgence, matériel, formation, favoris, binômes
 │   ├── functions/expiry-reminders/      Edge Function des rappels e-mail (+ tests)
 │   ├── templates/                       e-mails d'authentification en français
 │   ├── tests/                           tests SQL (PostgreSQL local + bouchons Supabase)
@@ -53,7 +54,7 @@ flowchart LR
 │   ├── main.tsx                   point d'entrée (providers, cache persistant, routeur)
 │   ├── routes.tsx                 routes + gardes d'authentification (+ /validate/:token public)
 │   ├── pageLoaders.ts             pages chargées à la demande + préchargement (hors ligne)
-│   ├── index.css                  thème Tailwind (couleurs océan, papier du passeport, animations)
+│   ├── index.css                  thème Tailwind (couleurs océan, papier du passeport, animations, mode sombre)
 │   ├── lib/                       logique sans React
 │   │   ├── supabase.ts            client Supabase, noms des buckets, appUrl()
 │   │   ├── database.types.ts      types de la base (régénérables via la CLI Supabase)
@@ -73,6 +74,12 @@ flowchart LR
 │   │   ├── images.ts              compression des photos côté navigateur
 │   │   ├── format.ts              durées (« 24h 30min »), profondeurs, dates FR
 │   │   ├── export.ts              export CSV du carnet
+│   │   ├── csvImport.ts           import CSV (colonnes reconnues, dates/durées/pieds, doublons)
+│   │   ├── safety.ts              intervalle de surface, successives, « pas d'avion », numéros d'urgence
+│   │   ├── nitrox.ts              MOD, PpO2, meilleur mélange, profondeur équivalente air
+│   │   ├── prerogatives.ts        prérogatives par niveau, alerte de profondeur, objectifs types
+│   │   ├── gear.ts                types de matériel, périodicités, échéances de révision
+│   │   ├── theme.ts               thème clair / sombre / auto (classe `dark` sur <html>)
 │   │   ├── errors.ts              messages d'erreur en français
 │   │   ├── queryClient.ts         cache TanStack Query + clés
 │   │   └── *.test.ts              tests unitaires (Vitest)
@@ -82,7 +89,12 @@ flowchart LR
 │   │   ├── useStats.ts            statistiques du tableau de bord
 │   │   ├── usePassport.ts         passeport + tampons
 │   │   ├── useDocuments.ts        coffre-fort de documents
-│   │   ├── useProfile.ts          profil du plongeur
+│   │   ├── useProfile.ts          profil du plongeur, historique « avant ce carnet »
+│   │   ├── useGear · useTraining  matériel, objectifs de formation
+│   │   ├── useEmergency.ts        fiche d'urgence (gardée en cache sans limite, pour le hors-ligne)
+│   │   ├── useFavorites.ts        sites favoris + notes
+│   │   ├── useBuddies.ts          binômes liés, plongées partagées
+│   │   ├── useTheme.ts            choix du thème, synchronisé avec le compte
 │   │   ├── useSignedUrls.ts       URL temporaires des fichiers privés
 │   │   ├── useRealtimeSync.ts     synchronisation multi-appareils
 │   │   ├── useOutbox.ts           plongées en attente + envoi automatique
@@ -101,6 +113,9 @@ flowchart LR
 │   │   ├── SignaturePad.tsx       signature au doigt (tracé SVG)
 │   │   ├── ValidationSection.tsx  QR code de validation + signature reçue
 │   │   ├── ImportSheet.tsx        import depuis un ordinateur (bonus)
+│   │   ├── NoFlyCard · DiveInsights · NitroxHint   sécurité : avion, intervalle, gaz, prérogatives
+│   │   ├── ShareDiveSection.tsx   envoi d'une plongée à un binôme
+│   │   ├── StarRating.tsx         note de 1 à 5
 │   │   ├── SpeciesPicker · CountrySelect · OfflineBanner · ErrorBoundary
 │   │   └── StatCard.tsx, DiveListItem.tsx, Brand.tsx, SignedImage.tsx
 │   └── pages/
@@ -113,7 +128,12 @@ flowchart LR
 │       ├── MapPage.tsx · AquariumPage.tsx · StatsPage.tsx
 │       ├── ValidatePage.tsx       page publique de signature du moniteur
 │       ├── DocumentsPage.tsx      coffre-fort
-│       └── ProfilePage.tsx        profil, export, mot de passe, déconnexion
+│       ├── MorePage.tsx           menu « Plus » (mobile)
+│       ├── ImportPage.tsx         historique : avant ce carnet, import CSV, saisie rapide
+│       ├── EmergencyPage.tsx      fiche d'urgence hors ligne
+│       ├── GearPage.tsx · TrainingPage.tsx · BuddiesPage.tsx
+│       ├── ChecklistPage.tsx · NitroxPage.tsx · SitesPage.tsx
+│       └── ProfilePage.tsx        profil, apparence, export, mot de passe, déconnexion
 ├── .env.example                   variables à renseigner (jamais de secret versionné)
 ├── vercel.json                    réécritures SPA pour Vercel
 └── vite.config.ts                 base configurable (GitHub Pages), découpage des bundles
@@ -134,12 +154,43 @@ erDiagram
   DIVES ||--o| DIVE_PROFILES : "profil (bonus)"
   DIVES ||--o{ DIVE_VALIDATIONS : "validations"
   DOCUMENTS ||--o{ DOCUMENT_REMINDERS : "rappels envoyés"
+  AUTH_USERS ||--o| EMERGENCY_CARDS : "fiche d'urgence"
+  AUTH_USERS ||--o{ GEAR : "matériel"
+  GEAR ||--o{ GEAR_REMINDERS : "rappels envoyés"
+  AUTH_USERS ||--o{ TRAINING_SKILLS : "objectifs"
+  AUTH_USERS ||--o{ FAVORITE_SITES : "favoris"
+  AUTH_USERS ||--o{ BUDDY_LINKS : "binômes"
+  DIVES ||--o{ DIVE_SHARES : "partages"
 
   PROFILES {
     uuid id PK "= auth.users.id"
     text display_name
     text certification_level
     text club
+    int prior_dives "historique avant le carnet"
+    int prior_minutes
+    jsonb packing_list "check-list du sac"
+    text buddy_code "code binôme"
+  }
+  GEAR {
+    uuid id PK
+    text kind "regulator, bcd, tank…"
+    text name
+    jsonb maintenance "[{label, last_done, interval_months}]"
+  }
+  TRAINING_SKILLS {
+    uuid id PK
+    text level
+    text label
+    timestamptz validated_at "signé via QR"
+    text signature_svg
+  }
+  DIVE_SHARES {
+    uuid id PK
+    uuid from_user FK
+    uuid to_user FK
+    jsonb snapshot "copie figée de la plongée"
+    text status "pending, accepted, declined"
   }
   DIVES {
     uuid id PK
@@ -158,6 +209,7 @@ erDiagram
     jsonb technical "paramètres extensibles"
     text country_code "ISO : visas"
     text_array species "faune : aquarium"
+    smallint rating "1 à 5"
   }
   DIVE_PROFILES {
     uuid dive_id PK
@@ -219,8 +271,8 @@ erDiagram
 
 | Vue          | Rôle |
 |--------------|------|
-| `dive_log`   | toutes les colonnes de `dives` + `dive_number` (rang chronologique), `photo_count`, `cover_path` |
-| `dive_stats` | `total_dives`, `total_minutes`, `max_depth_m`, `last_dive_at` + la plongée record (`record_dive_id`, `record_site_name`, `record_started_at`) |
+| `dive_log`   | toutes les colonnes de `dives` + `dive_number` (rang chronologique **+ `prior_dives`**), `photo_count`, `cover_path` |
+| `dive_stats` | `total_dives` et `total_minutes` (historique inclus), `logged_dives`, `prior_dives`, `prior_minutes`, `max_depth_m`, `last_dive_at` + la plongée record (`record_dive_id`, `record_site_name`, `record_started_at`) |
 
 ### Choix de conception
 
@@ -314,9 +366,10 @@ Dans l'interface, le passeport se parcourt par **ordre d'obtention** ou par **da
 ## 6. Données côté client
 
 - **TanStack Query** met en cache chaque ressource (`dives`, `stats`, `stamps`, `documents`, `profile`). Toute mutation invalide les clés concernées, donc tableau de bord, carnet et passeport se mettent à jour immédiatement.
-- **Realtime** : `useRealtimeSync` écoute les changements sur `dives` et `documents` et rafraîchit le cache. Une plongée saisie sur le téléphone apparaît sur l'ordinateur sans recharger la page.
+- **Realtime** : `useRealtimeSync` écoute les changements sur `dives`, `documents` et `dive_shares` (plongées reçues d'un binôme) et rafraîchit le cache, avec un délai anti-rafale par ressource. Une plongée saisie sur le téléphone apparaît sur l'ordinateur sans recharger la page.
 - **Photos** compressées dans le navigateur avant l'envoi (≈ 5 Mo → ≈ 400 Ko), puis envoyées une à une avec une progression.
 - **Pages chargées à la demande** (`React.lazy`) et bibliothèques dans des fichiers séparés, pour un premier affichage rapide sur mobile.
+- **Mode sombre** : `theme.ts` pose la classe `dark` sur `<html>` avant le premier rendu (pas de flash). `index.css` redéfinit les variables de couleur sous `html.dark` ; les composants n'ont pas de variantes `dark:` à maintenir. Le choix est gardé sur l'appareil et dans `user_metadata.theme`.
 
 ---
 
@@ -359,9 +412,11 @@ sequenceDiagram
   DB-->>P: Realtime → signature affichée en direct
 ```
 
+Les **objectifs de formation** utilisent le même jeton : `dive_validations` porte soit `dive_id`, soit `skill_id`. `get_validation_request` renvoie `kind = 'dive' | 'skill'` et `sign_validation` recopie la signature sur l'objectif (`training_skills.validated_at`, `validator_name`…).
+
 ## 9. Rappels d'expiration
 
-Le cron quotidien (`pg_cron` + `pg_net`, ou l'intégration Cron) appelle l'Edge Function `expiry-reminders`, protégée par l'en-tête `x-cron-secret`. Elle lit `due_document_reminders()`, envoie **un e-mail par personne** via Resend, puis journalise chaque rappel dans `document_reminders`, qui sert d'anti-doublon. Renouveler un document (nouvelle date) réarme ses rappels. Sans clé Resend, la fonction tourne en simulation.
+Le cron quotidien (`pg_cron` + `pg_net`, ou l'intégration Cron) appelle l'Edge Function `expiry-reminders`, protégée par l'en-tête `x-cron-secret`. Elle lit `due_document_reminders()` et `due_gear_reminders()` (révisions du matériel, réservée au `service_role`), envoie **un seul e-mail par personne** via Resend, puis journalise chaque rappel dans `document_reminders` / `gear_reminders`, qui servent d'anti-doublon. Renouveler un document ou marquer une révision « faite » réarme ses rappels. Sans clé Resend, la fonction tourne en simulation.
 
 ## 10. Import depuis un ordinateur (bonus)
 
@@ -371,3 +426,33 @@ Le cron quotidien (`pg_cron` + `pg_net`, ou l'intégration Cron) appelle l'Edge 
 - UDDF : analysé avec `DOMParser`.
 
 Le profil est réduit à 600 points au plus, en gardant la profondeur max exacte, puis stocké dans `dive_profiles` et dessiné par `ProfileChart`. Les tests fabriquent un vrai `.fit` avec l'encodeur Garmin pour vérifier la lecture.
+
+## 11. Binômes et plongées partagées
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor A as Alice
+  actor B as Bruno
+  participant DB as PostgreSQL
+  B-->>A: code binôme (hors appli)
+  A->>DB: rpc add_buddy(code) → buddy_links (paire triée)
+  A->>DB: rpc share_dive(plongée, Bruno) → dive_shares (copie figée)
+  DB-->>B: Realtime → « Alice a partagé une plongée »
+  B->>DB: rpc respond_dive_share(accepter)
+  DB->>DB: INSERT dives pour Bruno → trigger : tampon
+```
+
+- `my_buddies()` ne renvoie que le nom, le niveau et le club ; `profiles` reste invisible d'un compte à l'autre.
+- `share_dive` vérifie le lien et la propriété de la plongée, puis copie le lieu, la date, la profondeur, la durée, les conditions et la faune. Les photos, notes, documents et le matériel ne sont jamais copiés.
+- Le destinataire lit ses propositions (`to_user = auth.uid()`) et ne peut que les accepter ou les refuser : la plongée créée lui appartient, sans lien vers le carnet de l'expéditeur.
+
+## 12. Règles de sécurité (indicatives)
+
+Calculs côté client, sans réseau, testés dans `safety.test.ts`, `nitrox.test.ts` et `prerogatives.test.ts` :
+- **Intervalle** : ≤ 15 min, plongée consécutive ; ≤ 12 h, successive (repère des tables MN90).
+- **Avion** (recommandations DAN) : 12 h après une plongée unique sans palier obligatoire, 18 h après plusieurs plongées ou plusieurs jours, 24 h après des paliers obligatoires.
+- **Nitrox** : PpO2 = FO2 × (1 + P/10), MOD à 1,4 et 1,6 bar.
+- **Prérogatives** : profondeurs encadré / autonome par niveau (Code du sport, standards PADI / CMAS). L'alerte n'apparaît que si le rôle indiqué est « Autonome » ou « Guide de palanquée » et dépasse la limite.
+
+L'interface rappelle que ces repères ne remplacent ni l'ordinateur ni la formation.

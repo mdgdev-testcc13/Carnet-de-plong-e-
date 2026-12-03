@@ -46,7 +46,9 @@ export async function exportLogbookPdf({ dives, profile, passport, displayName }
     .from('dive_validations')
     .select('dive_id, signer_name, signer_qualification, signed_at, signature_svg')
     .not('signed_at', 'is', null)
-  const validated = new Map<string, Validation>((validations ?? []).map((v) => [v.dive_id, v]))
+  const validated = new Map<string, Validation>(
+    (validations ?? []).filter((v): v is typeof v & { dive_id: string } => Boolean(v.dive_id)).map((v) => [v.dive_id, v]),
+  )
 
   const chrono = [...dives].sort((a, b) => a.dive_number - b.dive_number)
   const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' })

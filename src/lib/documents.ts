@@ -59,7 +59,7 @@ export const DOCUMENT_CATEGORIES: CategoryMeta[] = [
     value: 'other',
     label: 'Autre',
     icon: FileText,
-    gradient: 'from-slate-500 via-slate-700 to-slate-900',
+    gradient: 'from-[#64748b] via-[#334155] to-[#0f172a]',
     examples: 'Tout autre justificatif',
   },
 ]

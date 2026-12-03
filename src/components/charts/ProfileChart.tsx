@@ -93,7 +93,7 @@ export function ProfileChart({ samples, height = 200 }: { samples: ProfileSample
         )}
         {h && (
           <>
-            <line x1={x(h[0])} x2={x(h[0])} y1={pad.top} y2={pad.top + innerH} stroke="#94a3b8" strokeWidth={1} />
+            <line x1={x(h[0])} x2={x(h[0])} y1={pad.top} y2={pad.top + innerH} stroke={CHART.axisText} strokeWidth={1} />
             <circle cx={x(h[0])} cy={y(h[1])} r={5} fill={CHART.series} stroke={CHART.surface} strokeWidth={2} />
           </>
         )}

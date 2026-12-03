@@ -28,6 +28,12 @@ export const qk = {
   outbox: ['outbox'] as const,
   diveProfile: (id: string) => ['dives', 'profile', id] as const,
   validations: (id: string) => ['dives', 'validations', id] as const,
+  skills: ['skills'] as const,
+  gear: ['gear'] as const,
+  emergency: ['emergency'] as const,
+  favorites: ['favorites'] as const,
+  buddies: ['buddies'] as const,
+  shares: ['shares'] as const,
   signed: (bucket: string, paths: string[]) => ['signed', bucket, ...paths] as const,
 }
 

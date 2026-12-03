@@ -9,7 +9,7 @@ import { computeVisas } from '@/lib/visas'
 import { evaluateBadges } from '@/lib/badges'
 import { VisaStamp } from '@/components/VisaStamp'
 import { BadgeSeal } from '@/components/BadgeSeal'
-import { useDisplayName, useProfile } from '@/hooks/useProfile'
+import { useDisplayName, usePriorLog, useProfile } from '@/hooks/useProfile'
 import { formatInstant, formatStampDate, padNumber, parseLocalDateTime } from '@/lib/format'
 import { STAMP_INKS } from '@/lib/stamps'
 import type { PassportStamp as Stamp } from '@/lib/types'
@@ -33,7 +33,8 @@ export default function PassportPage() {
   const tab: Tab = params.get('tab') === 'visas' ? 'visas' : params.get('tab') === 'badges' ? 'badges' : 'stamps'
   const { data: dives } = useDiveLog()
   const visas = useMemo(() => computeVisas(dives ?? []), [dives])
-  const badges = useMemo(() => evaluateBadges(dives ?? []), [dives])
+  const prior = usePriorLog()
+  const badges = useMemo(() => evaluateBadges(dives ?? [], { dives: prior.dives, minutes: prior.minutes }), [dives, prior.dives, prior.minutes])
   const earnedBadges = badges.filter((b) => b.earned)
 
   const pages = useMemo(() => {

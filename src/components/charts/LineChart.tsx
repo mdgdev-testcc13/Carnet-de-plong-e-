@@ -70,7 +70,7 @@ export function LineChart({ data, valueLabel, format = String, height = 180 }: P
             )}
           </>
         )}
-        {hover !== null && <line x1={x(hover)} x2={x(hover)} y1={pad.top} y2={pad.top + innerH} stroke="#94a3b8" strokeWidth={1} />}
+        {hover !== null && <line x1={x(hover)} x2={x(hover)} y1={pad.top} y2={pad.top + innerH} stroke={CHART.axisText} strokeWidth={1} />}
         <path d={line} fill="none" stroke={CHART.series} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
         {data.map((d, i) => (
           <circle key={d.key} cx={x(i)} cy={y(d.value)} r={hover === i ? 5 : 4} fill={CHART.series} stroke={CHART.surface} strokeWidth={2} />

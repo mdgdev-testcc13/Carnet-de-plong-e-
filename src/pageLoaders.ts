@@ -16,6 +16,15 @@ export const pages = {
   AquariumPage: () => import('@/pages/AquariumPage'),
   StatsPage: () => import('@/pages/StatsPage'),
   ValidatePage: () => import('@/pages/ValidatePage'),
+  MorePage: () => import('@/pages/MorePage'),
+  EmergencyPage: () => import('@/pages/EmergencyPage'),
+  GearPage: () => import('@/pages/GearPage'),
+  TrainingPage: () => import('@/pages/TrainingPage'),
+  BuddiesPage: () => import('@/pages/BuddiesPage'),
+  ChecklistPage: () => import('@/pages/ChecklistPage'),
+  ImportPage: () => import('@/pages/ImportPage'),
+  NitroxPage: () => import('@/pages/NitroxPage'),
+  SitesPage: () => import('@/pages/SitesPage'),
 }
 
 /** Précharge toutes les pages en arrière-plan : elles restent disponibles hors ligne. */

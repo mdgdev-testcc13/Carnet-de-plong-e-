@@ -24,45 +24,68 @@ function fold(line: string) {
 
 const stamp = (d = new Date()) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')
 
-export function documentsToIcs(docs: IcsDoc[], now = new Date()): string {
-  const events = docs
-    .filter((d) => d.expires_on)
-    .flatMap((d) => {
-      const day = d.expires_on!.replace(/-/g, '')
-      const next = new Date(`${d.expires_on}T00:00:00Z`)
-      next.setUTCDate(next.getUTCDate() + 1)
-      const end = next.toISOString().slice(0, 10).replace(/-/g, '')
-      const label = categoryMeta(d.category).label
-      const details = [label, d.issuer, d.reference && `N° ${d.reference}`].filter(Boolean).join(' · ')
-      return [
-        'BEGIN:VEVENT',
-        `UID:${d.id}-${day}@carnet-de-plongee`,
-        `DTSTAMP:${stamp(now)}`,
-        `DTSTART;VALUE=DATE:${day}`,
-        `DTEND;VALUE=DATE:${end}`,
-        `SUMMARY:${escape(`Expiration : ${d.title}`)}`,
-        `DESCRIPTION:${escape(`${details}\nPensez à le renouveler avant votre prochaine plongée.`)}`,
-        'TRANSP:TRANSPARENT',
-        'BEGIN:VALARM',
-        'ACTION:DISPLAY',
-        `DESCRIPTION:${escape(`${d.title} expire dans 30 jours`)}`,
-        'TRIGGER:-P30D',
-        'END:VALARM',
-        'BEGIN:VALARM',
-        'ACTION:DISPLAY',
-        `DESCRIPTION:${escape(`${d.title} expire dans 7 jours`)}`,
-        'TRIGGER:-P7D',
-        'END:VALARM',
-        'END:VEVENT',
-      ]
-    })
-  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Carnet de plongee//FR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', ...events, 'END:VCALENDAR']
+export type IcsEvent = {
+  uid: string
+  /** Jour de l'événement (AAAA-MM-JJ, journée entière) */
+  date: string
+  title: string
+  description: string
+  /** Alarmes : nombre de jours avant l'échéance, avec leur texte */
+  alarms: { days: number; text: string }[]
+}
+
+export function eventsToIcs(events: IcsEvent[], now = new Date()): string {
+  const lines = events.flatMap((e) => {
+    const day = e.date.replace(/-/g, '')
+    const next = new Date(`${e.date}T00:00:00Z`)
+    next.setUTCDate(next.getUTCDate() + 1)
+    const end = next.toISOString().slice(0, 10).replace(/-/g, '')
+    return [
+      'BEGIN:VEVENT',
+      `UID:${e.uid}-${day}@carnet-de-plongee`,
+      `DTSTAMP:${stamp(now)}`,
+      `DTSTART;VALUE=DATE:${day}`,
+      `DTEND;VALUE=DATE:${end}`,
+      `SUMMARY:${escape(e.title)}`,
+      `DESCRIPTION:${escape(e.description)}`,
+      'TRANSP:TRANSPARENT',
+      ...e.alarms.flatMap((a) => ['BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${escape(a.text)}`, `TRIGGER:-P${a.days}D`, 'END:VALARM']),
+      'END:VEVENT',
+    ]
+  })
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Carnet de plongee//FR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', ...lines, 'END:VCALENDAR']
     .map(fold)
     .join('\r\n')
 }
 
+export function documentsToIcs(docs: IcsDoc[], now = new Date()): string {
+  return eventsToIcs(
+    docs
+      .filter((d) => d.expires_on)
+      .map((d) => {
+        const label = categoryMeta(d.category).label
+        const details = [label, d.issuer, d.reference && `N° ${d.reference}`].filter(Boolean).join(' · ')
+        return {
+          uid: d.id,
+          date: d.expires_on!,
+          title: `Expiration : ${d.title}`,
+          description: `${details}\nPensez à le renouveler avant votre prochaine plongée.`,
+          alarms: [
+            { days: 30, text: `${d.title} expire dans 30 jours` },
+            { days: 7, text: `${d.title} expire dans 7 jours` },
+          ],
+        }
+      }),
+    now,
+  )
+}
+
 export function downloadIcs(docs: IcsDoc[], fileName = 'rappels-documents-plongee.ics') {
-  const blob = new Blob([documentsToIcs(docs)], { type: 'text/calendar;charset=utf-8' })
+  downloadIcsText(documentsToIcs(docs), fileName)
+}
+
+export function downloadIcsText(text: string, fileName: string) {
+  const blob = new Blob([text], { type: 'text/calendar;charset=utf-8' })
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url

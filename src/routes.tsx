@@ -22,6 +22,15 @@ const NotFoundPage = lazy(pages.NotFoundPage)
 const MapPage = lazy(pages.MapPage)
 const AquariumPage = lazy(pages.AquariumPage)
 const StatsPage = lazy(pages.StatsPage)
+const MorePage = lazy(pages.MorePage)
+const EmergencyPage = lazy(pages.EmergencyPage)
+const GearPage = lazy(pages.GearPage)
+const TrainingPage = lazy(pages.TrainingPage)
+const BuddiesPage = lazy(pages.BuddiesPage)
+const ChecklistPage = lazy(pages.ChecklistPage)
+const ImportPage = lazy(pages.ImportPage)
+const NitroxPage = lazy(pages.NitroxPage)
+const SitesPage = lazy(pages.SitesPage)
 // Page publique : le moniteur signe sans compte
 const ValidatePage = lazy(pages.ValidatePage)
 
@@ -64,6 +73,15 @@ export function AppRoutes() {
           <Route path="stats" element={<StatsPage />} />
           <Route path="documents" element={<DocumentsPage />} />
           <Route path="profile" element={<ProfilePage />} />
+          <Route path="more" element={<MorePage />} />
+          <Route path="emergency" element={<EmergencyPage />} />
+          <Route path="gear" element={<GearPage />} />
+          <Route path="training" element={<TrainingPage />} />
+          <Route path="buddies" element={<BuddiesPage />} />
+          <Route path="checklist" element={<ChecklistPage />} />
+          <Route path="import" element={<ImportPage />} />
+          <Route path="nitrox" element={<NitroxPage />} />
+          <Route path="sites" element={<SitesPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>

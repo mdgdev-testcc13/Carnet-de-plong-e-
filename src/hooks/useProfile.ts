@@ -2,8 +2,9 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
 import { removeAllUserFiles } from '@/lib/storage'
 import { removeFromOutbox, listOutbox } from '@/lib/offline/outbox'
-import { qk, queryClient } from '@/lib/queryClient'
+import { invalidateDiveData, qk, queryClient } from '@/lib/queryClient'
 import type { Profile } from '@/lib/types'
+import type { PriorLog } from '@/lib/badges'
 import { useUser } from './useAuth'
 
 export function useProfile() {
@@ -18,6 +19,12 @@ export function useProfile() {
   })
 }
 
+/** Historique antérieur au carnet numérique (badges, numérotation) */
+export function usePriorLog(): PriorLog {
+  const { data } = useProfile()
+  return { dives: data?.prior_dives ?? 0, minutes: data?.prior_minutes ?? 0 }
+}
+
 /** Nom à afficher : profil › métadonnées d'inscription › début de l'e-mail */
 export function useDisplayName(): string {
   const user = useUser()
@@ -26,7 +33,7 @@ export function useDisplayName(): string {
   return data?.display_name || meta?.display_name || meta?.full_name || user.email?.split('@')[0] || 'Plongeur'
 }
 
-type ProfileUpdate = Partial<Pick<Profile, 'display_name' | 'certification_level' | 'club' | 'email_reminders'>>
+type ProfileUpdate = Partial<Pick<Profile, 'display_name' | 'certification_level' | 'club' | 'email_reminders' | 'prior_dives' | 'prior_minutes' | 'packing_list'>>
 
 export function useUpdateProfile() {
   const user = useUser()
@@ -36,7 +43,11 @@ export function useUpdateProfile() {
       if (error) throw error
       return data
     },
-    onSuccess: (data) => queryClient.setQueryData(qk.profile, data),
+    onSuccess: async (data, values) => {
+      queryClient.setQueryData(qk.profile, data)
+      // L'historique antérieur change la numérotation et les totaux
+      if ('prior_dives' in values || 'prior_minutes' in values) await invalidateDiveData()
+    },
   })
 }
 

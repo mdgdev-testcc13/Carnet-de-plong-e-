@@ -1,9 +1,11 @@
 import { Link } from 'react-router'
-import { ArrowDown, ChartColumn, ChevronRight, Clock, Fish, Hash, Map, Medal, Plus, Stamp, TriangleAlert } from 'lucide-react'
+import { ArrowDown, ChartColumn, ChevronRight, Clock, Fish, Hash, Inbox, Map, Medal, Plus, Siren, Stamp, TriangleAlert } from 'lucide-react'
 import { useMemo } from 'react'
 import { evaluateBadges } from '@/lib/badges'
 import { buildAquarium } from '@/lib/species'
-import { useDisplayName } from '@/hooks/useProfile'
+import { useDisplayName, usePriorLog } from '@/hooks/useProfile'
+import { useIncomingShares } from '@/hooks/useBuddies'
+import { NoFlyCard } from '@/components/NoFlyCard'
 import { useDiveStats } from '@/hooks/useStats'
 import { useDiveLog } from '@/hooks/useDives'
 import { useStamps } from '@/hooks/usePassport'
@@ -38,6 +40,8 @@ export default function DashboardPage() {
   const dives = useDiveLog()
   const stamps = useStamps()
   const documents = useDocuments()
+  const shares = useIncomingShares()
+  const prior = usePriorLog()
 
   const recent = (dives.data ?? []).slice(0, 4)
   const covers = useSignedUrls(
@@ -52,22 +56,33 @@ export default function DashboardPage() {
   const s = stats.data
   const extras = useMemo(() => {
     const list = dives.data ?? []
-    const badges = evaluateBadges(list)
+    const badges = evaluateBadges(list, { dives: prior.dives, minutes: prior.minutes })
     return {
       sites: new Set(list.filter((d) => d.latitude !== null).map((d) => d.site_name.toLowerCase())).size,
       countries: new Set(list.map((d) => d.country_code).filter(Boolean)).size,
       species: buildAquarium(list).length,
       badges: `${badges.filter((b) => b.earned).length}/${badges.length}`,
     }
-  }, [dives.data])
+  }, [dives.data, prior.dives, prior.minutes])
   const { hours, minutes } = splitDuration(s?.total_minutes)
-  const isEmpty = s && s.total_dives === 0
+  // Carnet vide : aucune plongée saisie dans l'app (l'historique antérieur seul ne compte pas)
+  const isEmpty = s && s.logged_dives === 0
 
   return (
     <div className="flex flex-col gap-7 animate-fade-up">
-      <div>
-        <p className="text-[15px] font-medium text-slate-500">{greeting()},</p>
-        <h1 className="truncate text-[28px] leading-tight font-extrabold tracking-tight text-slate-900 sm:text-4xl">{name}</h1>
+      <div className="flex items-end gap-3">
+        <div className="min-w-0 flex-1">
+          <p className="text-[15px] font-medium text-slate-500">{greeting()},</p>
+          <h1 className="truncate text-[28px] leading-tight font-extrabold tracking-tight text-slate-900 sm:text-4xl">{name}</h1>
+        </div>
+        <Link
+          to="/emergency"
+          className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-2xl bg-rose-50 px-3.5 text-sm font-extrabold text-rose-700 ring-1 ring-rose-100 transition hover:bg-rose-100"
+          aria-label="Urgence : numéros et fiche d’urgence"
+        >
+          <Siren className="size-5" aria-hidden />
+          SOS
+        </Link>
       </div>
 
       {stats.isError ? (
@@ -120,7 +135,13 @@ export default function DashboardPage() {
             icon={<Hash className="size-5" />}
             label="Plongées enregistrées"
             value={stats.isPending ? <Skeleton className="mt-1 h-8 w-16" /> : (s?.total_dives ?? 0)}
-            detail={s?.last_dive_at ? `Dernière ${formatRelativeDays(s.last_dive_at)}` : 'Aucune pour le moment'}
+            detail={
+              s && s.prior_dives > 0
+                ? `dont ${s.prior_dives} avant ce carnet`
+                : s?.last_dive_at
+                  ? `Dernière ${formatRelativeDays(s.last_dive_at)}`
+                  : 'Aucune pour le moment'
+            }
             to="/dives"
             accent="lagoon"
           />
@@ -143,6 +164,24 @@ export default function DashboardPage() {
           <Shortcut to="/aquarium" icon={<Fish className="size-5" />} label="Aquarium" value={`${extras.species} esp.`} />
           <Shortcut to="/passport?tab=badges" icon={<Medal className="size-5" />} label="Badges" value={extras.badges} />
         </nav>
+      )}
+
+      <NoFlyCard dives={dives.data ?? []} />
+
+      {/* Plongées partagées par les binômes */}
+      {(shares.data?.length ?? 0) > 0 && (
+        <Link to="/buddies" className="flex items-center gap-3 rounded-3xl border border-ocean-300 bg-ocean-50 p-4 transition hover:bg-ocean-100">
+          <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-ocean-600 text-white">
+            <Inbox className="size-5" aria-hidden />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="font-bold text-ocean-900">
+              {shares.data!.length === 1 ? `${shares.data![0]!.snapshot.sharer_name} a partagé une plongée` : `${shares.data!.length} plongées partagées par vos binômes`}
+            </p>
+            <p className="truncate text-sm text-ocean-800">{shares.data!.map((x) => x.snapshot.site_name).join(' · ')}</p>
+          </div>
+          <ChevronRight className="size-5 shrink-0 text-ocean-700" aria-hidden />
+        </Link>
       )}
 
       {/* Alertes documents */}

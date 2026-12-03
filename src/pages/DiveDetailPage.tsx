@@ -12,6 +12,7 @@ import {
   MapPin,
   NotebookPen,
   Pencil,
+  Star,
   Timer,
   Trash2,
   Users,
@@ -23,6 +24,10 @@ import { speciesEmoji } from '@/lib/species'
 import { formatNumber } from '@/lib/format'
 import { ProfileChart } from '@/components/charts/ProfileChart'
 import { ValidationSection } from '@/components/ValidationSection'
+import { DiveInsights } from '@/components/DiveInsights'
+import { ShareDiveSection } from '@/components/ShareDiveSection'
+import { StarRatingView } from '@/components/StarRating'
+import { useFavorite, useToggleFavorite } from '@/hooks/useFavorites'
 import { findClub } from '@/lib/clubs'
 import { useSignedUrls } from '@/hooks/useSignedUrls'
 import { BUCKETS } from '@/lib/supabase'
@@ -56,6 +61,8 @@ export default function DiveDetailPage() {
   const stamp = useDiveStamp(id)
   const deleteDive = useDeleteDive()
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const favorite = useFavorite(dive?.site_name)
+  const toggleFavorite = useToggleFavorite()
 
   const photoUrls = useSignedUrls(
     BUCKETS.divePhotos,
@@ -114,6 +121,25 @@ export default function DiveDetailPage() {
               <ArrowLeft className="size-5" />
             </button>
             <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() =>
+                  toggleFavorite.mutate(
+                    { siteName: dive.site_name, favorite },
+                    {
+                      onSuccess: (added) => toast.success(added ? 'Site ajouté à vos favoris.' : 'Site retiré des favoris.'),
+                      onError: (e) => toast.error(errorMessage(e)),
+                    },
+                  )
+                }
+                disabled={toggleFavorite.isPending}
+                className="grid size-11 place-items-center rounded-2xl bg-white/15 backdrop-blur hover:bg-white/25"
+                aria-pressed={Boolean(favorite)}
+                aria-label={favorite ? 'Retirer le site des favoris' : 'Ajouter le site aux favoris'}
+                title={favorite ? 'Site favori' : 'Ajouter aux sites favoris'}
+              >
+                <Star className={favorite ? 'size-5 fill-amber-400 text-amber-400' : 'size-5'} />
+              </button>
               <Link
                 to={`/dives/${dive.id}/edit`}
                 className="grid size-11 place-items-center rounded-2xl bg-white/15 backdrop-blur hover:bg-white/25"
@@ -147,6 +173,7 @@ export default function DiveDetailPage() {
                 {formatLongDate(dive.started_at)} · {formatTime(dive.started_at)}
               </span>
             </p>
+            {dive.rating ? <StarRatingView value={dive.rating} size="md" className="mt-2" /> : null}
           </div>
         </div>
       </header>
@@ -164,6 +191,8 @@ export default function DiveDetailPage() {
           />
         )}
       </div>
+
+      <DiveInsights dive={dive} />
 
       <div className="grid gap-5 lg:grid-cols-[1.5fr_1fr]">
         <div className="flex flex-col gap-5">
@@ -273,8 +302,23 @@ export default function DiveDetailPage() {
 
           <section>
             <SectionTitle>Validation</SectionTitle>
-            <ValidationSection diveId={dive.id} />
+            <ValidationSection target={{ diveId: dive.id }} />
           </section>
+
+          <section>
+            <SectionTitle>Partager avec un binôme</SectionTitle>
+            <ShareDiveSection diveId={dive.id} />
+          </section>
+
+          {favorite && (
+            <Link to="/sites" className="card flex items-start gap-3 p-4 transition hover:bg-slate-50">
+              <Star className="mt-0.5 size-5 shrink-0 fill-amber-400 text-amber-400" aria-hidden />
+              <span className="min-w-0 text-sm text-slate-600">
+                <strong className="block text-[15px] text-slate-900">Site favori</strong>
+                {favorite.notes ? <span className="line-clamp-3 whitespace-pre-line">{favorite.notes}</span> : 'Ajoutez vos notes sur ce site (mouillage, faune, conseils).'}
+              </span>
+            </Link>
+          )}
 
           <LocationSection dive={dive} />
         </div>

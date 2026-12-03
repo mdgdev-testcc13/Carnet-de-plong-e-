@@ -94,45 +94,60 @@ export default function ValidatePage() {
           />
         ) : (
           <>
-            {/* Récapitulatif de la plongée */}
-            <section className="card overflow-hidden">
-              <div className="bg-gradient-to-br from-ocean-950 via-ocean-800 to-[#1a6fa8] p-5 text-white">
-                <p className="text-sm font-semibold text-lagoon-300">
-                  {r!.diver_name} · plongée n° {r!.dive_number}
-                </p>
-                <h1 className="mt-1 text-2xl leading-tight font-extrabold">{r!.site_name}</h1>
-                {(r!.location || r!.country_code) && (
-                  <p className="mt-1 flex items-center gap-1.5 text-sm text-white/80">
-                    {r!.country_code ? <span aria-hidden>{countryFlag(r!.country_code)}</span> : <MapPin className="size-4" aria-hidden />}
-                    {r!.location}
+            {r!.kind === 'skill' ? (
+              /* Objectif de formation à valider */
+              <section className="card overflow-hidden">
+                <div className="bg-gradient-to-br from-ocean-950 via-ocean-800 to-[#1a6fa8] p-5 text-white">
+                  <p className="text-sm font-semibold text-lagoon-300">
+                    {r!.diver_name} · objectif de formation {r!.skill_level ? `· ${r!.skill_level}` : ''}
                   </p>
+                  <h1 className="mt-1 text-2xl leading-tight font-extrabold">{r!.skill_label}</h1>
+                </div>
+                <p className="p-4 text-sm text-slate-600">
+                  En signant, vous attestez que {r!.diver_name} maîtrise cet objectif de formation.
+                </p>
+              </section>
+            ) : (
+              /* Récapitulatif de la plongée */
+              <section className="card overflow-hidden">
+                <div className="bg-gradient-to-br from-ocean-950 via-ocean-800 to-[#1a6fa8] p-5 text-white">
+                  <p className="text-sm font-semibold text-lagoon-300">
+                    {r!.diver_name} · plongée n° {r!.dive_number}
+                  </p>
+                  <h1 className="mt-1 text-2xl leading-tight font-extrabold">{r!.site_name}</h1>
+                  {(r!.location || r!.country_code) && (
+                    <p className="mt-1 flex items-center gap-1.5 text-sm text-white/80">
+                      {r!.country_code ? <span aria-hidden>{countryFlag(r!.country_code)}</span> : <MapPin className="size-4" aria-hidden />}
+                      {r!.location}
+                    </p>
+                  )}
+                </div>
+                <dl className="grid grid-cols-3 divide-x divide-slate-100 border-b border-slate-100 text-center">
+                  <Info icon={<CalendarClock className="size-4" />} label={r!.started_at ? formatDate(r!.started_at) : '—'} value={r!.started_at ? formatTime(r!.started_at) : '—'} />
+                  <Info icon={<ArrowDown className="size-4" />} label="Prof. max" value={formatDepth(Number(r!.max_depth_m))} />
+                  <Info icon={<Clock className="size-4" />} label="Durée" value={formatDuration(r!.duration_min ?? 0)} />
+                </dl>
+                {(highlights.length > 0 || r!.buddy || r!.dive_center) && (
+                  <ul className="flex flex-col gap-1 p-4 text-sm text-slate-600">
+                    {highlights.map((k) => (
+                      <li key={k}>
+                        <span className="text-slate-400">{technicalLabel(k)} :</span> {formatTechnicalValue(k, technical[k]!)}
+                      </li>
+                    ))}
+                    {r!.buddy && (
+                      <li>
+                        <span className="text-slate-400">Palanquée :</span> {r!.buddy}
+                      </li>
+                    )}
+                    {r!.dive_center && (
+                      <li>
+                        <span className="text-slate-400">Structure :</span> {r!.dive_center}
+                      </li>
+                    )}
+                  </ul>
                 )}
-              </div>
-              <dl className="grid grid-cols-3 divide-x divide-slate-100 border-b border-slate-100 text-center">
-                <Info icon={<CalendarClock className="size-4" />} label={formatDate(r!.started_at)} value={formatTime(r!.started_at)} />
-                <Info icon={<ArrowDown className="size-4" />} label="Prof. max" value={formatDepth(Number(r!.max_depth_m))} />
-                <Info icon={<Clock className="size-4" />} label="Durée" value={formatDuration(r!.duration_min)} />
-              </dl>
-              {(highlights.length > 0 || r!.buddy || r!.dive_center) && (
-                <ul className="flex flex-col gap-1 p-4 text-sm text-slate-600">
-                  {highlights.map((k) => (
-                    <li key={k}>
-                      <span className="text-slate-400">{technicalLabel(k)} :</span> {formatTechnicalValue(k, technical[k]!)}
-                    </li>
-                  ))}
-                  {r!.buddy && (
-                    <li>
-                      <span className="text-slate-400">Palanquée :</span> {r!.buddy}
-                    </li>
-                  )}
-                  {r!.dive_center && (
-                    <li>
-                      <span className="text-slate-400">Structure :</span> {r!.dive_center}
-                    </li>
-                  )}
-                </ul>
-              )}
-            </section>
+              </section>
+            )}
 
             {r!.status === 'signed' ? (
               <Notice
@@ -145,7 +160,7 @@ export default function ValidatePage() {
               <Notice icon={<TriangleAlert className="size-7" />} title="Lien expiré" text="Demandez au plongeur de générer un nouveau QR code." />
             ) : (
               <form onSubmit={onSubmit} noValidate className="card mt-5 flex flex-col gap-4 p-5">
-                <h2 className="text-lg font-bold">Signer la plongée</h2>
+                <h2 className="text-lg font-bold">{r!.kind === 'skill' ? "Valider l'objectif" : 'Signer la plongée'}</h2>
                 <Field label="Nom et prénom">
                   {(p) => <Input {...p} autoComplete="name" maxLength={120} value={name} onChange={(e) => setName(e.target.value)} />}
                 </Field>
@@ -164,7 +179,9 @@ export default function ValidatePage() {
                 </div>
                 <label className="flex items-start gap-3 rounded-2xl bg-slate-50 p-3 text-sm text-slate-700">
                   <input type="checkbox" checked={certify} onChange={(e) => setCertify(e.target.checked)} className="mt-0.5 size-5 accent-ocean-600" />
-                  Je certifie avoir encadré ou dirigé cette plongée et en valide le contenu.
+                  {r!.kind === 'skill'
+                    ? "Je certifie avoir évalué cet objectif de formation et le valide."
+                    : 'Je certifie avoir encadré ou dirigé cette plongée et en valide le contenu.'}
                 </label>
                 {error && (
                   <p role="alert" className="rounded-2xl bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700">
@@ -172,7 +189,7 @@ export default function ValidatePage() {
                   </p>
                 )}
                 <Button type="submit" size="lg" loading={busy} icon={<ShieldCheck className="size-5" />}>
-                  Valider la plongée
+                  {r!.kind === 'skill' ? "Valider l'objectif" : 'Valider la plongée'}
                 </Button>
                 <p className="text-center text-xs text-slate-400">Lien valable jusqu'au {formatInstant(r!.expires_at)}. Signature unique.</p>
               </form>

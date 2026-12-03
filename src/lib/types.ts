@@ -46,8 +46,13 @@ export type DiveDocument = Omit<Tables['documents']['Row'], 'category'> & {
 }
 
 export type DiveStats = {
+  /** Total, historique antérieur au carnet numérique compris */
   total_dives: number
   total_minutes: number
+  /** Plongées enregistrées dans l'application */
+  logged_dives: number
+  prior_dives: number
+  prior_minutes: number
   max_depth_m: number | null
   last_dive_at: string | null
   record_dive_id: string | null
@@ -73,6 +78,8 @@ export type DiveInput = {
   country_code: string | null
   /** Espèces observées : aquarium */
   species: string[]
+  /** Appréciation de 1 à 5 étoiles */
+  rating?: number | null
 }
 
 export type DiveValidation = Tables['dive_validations']['Row']
@@ -82,4 +89,61 @@ export type ProfileSample = [number, number, number | null]
 
 export type DiveProfile = Omit<Tables['dive_profiles']['Row'], 'samples'> & {
   samples: ProfileSample[]
+}
+
+export type GearKind = 'regulator' | 'bcd' | 'computer' | 'tank' | 'suit' | 'fins' | 'mask' | 'light' | 'other'
+
+/** Opération d'entretien périodique (révision détendeur, requalification bouteille…) */
+export type MaintenanceItem = {
+  id: string
+  label: string
+  /** Date de la dernière révision (AAAA-MM-JJ) */
+  last_done: string | null
+  interval_months: number
+}
+
+export type Gear = Omit<Tables['gear']['Row'], 'kind' | 'maintenance'> & {
+  kind: GearKind
+  maintenance: MaintenanceItem[]
+}
+
+export type TrainingSkill = Tables['training_skills']['Row']
+export type FavoriteSite = Tables['favorite_sites']['Row']
+
+export type EmergencyContact = { name: string; phone: string; relation?: string }
+
+/** Fiche d'urgence : chaque information est facultative, le plongeur choisit ce qu'il y met. */
+export type EmergencyData = {
+  contacts?: EmergencyContact[]
+  blood_type?: string
+  allergies?: string
+  conditions?: string
+  medications?: string
+  insurance?: string
+  insurance_phone?: string
+  licence?: string
+  doctor?: string
+  notes?: string
+}
+
+export type PackingItem = { id: string; label: string }
+
+export type Buddy = { buddy_id: string; display_name: string; certification_level: string | null; club: string | null; since: string }
+
+export type DiveShareSnapshot = {
+  sharer_name: string
+  started_at: string
+  duration_min: number
+  max_depth_m: number
+  site_name: string
+  location: string | null
+  country_code: string | null
+  dive_center: string | null
+  species: string[]
+  technical: TechnicalParams
+}
+
+export type DiveShare = Omit<Tables['dive_shares']['Row'], 'snapshot' | 'status'> & {
+  snapshot: DiveShareSnapshot
+  status: 'pending' | 'accepted' | 'declined'
 }

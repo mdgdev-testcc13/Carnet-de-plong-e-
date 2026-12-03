@@ -45,7 +45,7 @@ export function ImportSheet({ onImport }: Props) {
         onClick={() => setOpen(true)}
         className="flex w-full items-center gap-3 rounded-3xl border border-dashed border-slate-300 bg-white/60 p-3.5 text-left transition hover:border-ocean-300 hover:bg-white"
       >
-        <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-slate-800 to-slate-950 text-white">
+        <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-ocean-800 to-ocean-950 text-white">
           <Watch className="size-5" aria-hidden />
         </span>
         <span className="min-w-0 flex-1">

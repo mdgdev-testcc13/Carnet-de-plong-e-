@@ -4,11 +4,14 @@ import { supabase } from '@/lib/supabase'
 import { queryClient } from '@/lib/queryClient'
 import { claimCache, clearPersistedCache } from '@/lib/offline/persist'
 import { isLogoId, setLogo } from '@/lib/logos'
+import { getTheme, isThemeChoice, setTheme } from '@/lib/theme'
 
-/** Applique le logo enregistré dans le compte (choix fait sur un autre appareil). */
-function syncLogo(session: Session | null) {
-  const logo = session?.user.user_metadata?.logo
+/** Applique le logo et le thème enregistrés dans le compte (choix faits sur un autre appareil). */
+function syncPrefs(user: User | null | undefined) {
+  const logo = user?.user_metadata?.logo
   if (isLogoId(logo)) setLogo(logo)
+  const theme = user?.user_metadata?.theme
+  if (isThemeChoice(theme) && theme !== getTheme()) setTheme(theme)
 }
 
 /** Efface toutes les données mises en cache sur l'appareil (déconnexion, changement de compte). */
@@ -46,15 +49,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!active) return
       if (claimCache(data.session?.user.id ?? null)) void wipeLocalData()
       setSession(data.session)
-      syncLogo(data.session)
+      syncPrefs(data.session?.user)
       setLoading(false)
       // Relit le compte au démarrage : photo et logo choisis sur un autre appareil s'appliquent aussitôt
       if (data.session && navigator.onLine) {
         void supabase.auth.getUser().then(({ data: fresh }) => {
           if (!active || !fresh.user) return
           setFreshUser(fresh.user)
-          const logo = fresh.user.user_metadata?.logo
-          if (isLogoId(logo)) setLogo(logo)
+          syncPrefs(fresh.user)
         })
       }
     })
@@ -62,7 +64,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { data } = supabase.auth.onAuthStateChange((event, next) => {
       if (next && claimCache(next.user.id)) void wipeLocalData()
       setSession(next)
-      syncLogo(next)
+      syncPrefs(next?.user)
       // INITIAL_SESSION vient du stockage local (éventuellement ancien) ; les autres événements sont frais
       if (event !== 'INITIAL_SESSION') setFreshUser(next?.user ?? null)
       setLoading(false)

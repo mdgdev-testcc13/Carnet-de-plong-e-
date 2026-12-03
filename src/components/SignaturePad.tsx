@@ -88,7 +88,7 @@ export function SignaturePad({ onChange }: Props) {
 /** Affiche une signature enregistrée */
 export function SignatureView({ path, className }: { path: string; className?: string }) {
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className={className} role="img" aria-label="Signature du moniteur">
+    <svg viewBox={`0 0 ${W} ${H}`} className={`rounded-xl bg-[#ffffff] ${className ?? ''}`} role="img" aria-label="Signature du moniteur">
       <path d={path} fill="none" stroke="#0b1c36" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   )

@@ -6,7 +6,7 @@ export function ChartTooltip({ x, y, width, children }: { x: number; y: number; 
   return (
     <div
       role="status"
-      className="pointer-events-none absolute z-10 w-[140px] rounded-xl bg-slate-900/95 px-3 py-2 text-xs text-white shadow-lg"
+      className="pointer-events-none absolute z-10 w-[140px] rounded-xl bg-[#0f172a]/95 px-3 py-2 text-xs text-white ring-1 ring-white/10 shadow-lg"
       style={{ left, top: Math.max(0, y - 64) }}
     >
       {children}

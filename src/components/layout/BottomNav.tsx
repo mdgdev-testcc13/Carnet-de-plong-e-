@@ -3,11 +3,11 @@ import { Plus } from 'lucide-react'
 import { NAV_ITEMS } from './nav'
 import { cn } from '../ui/cn'
 
-/** Barre de navigation mobile : 4 onglets + bouton central « ajouter une plongée ». */
+/** Barre de navigation mobile : 4 onglets (dont « Plus ») + bouton central « ajouter une plongée ». */
 export function BottomNav() {
-  const [home, logbook, passport, documents] = NAV_ITEMS
+  const [home, logbook, passport, more] = NAV_ITEMS
   const left = [home!, logbook!]
-  const right = [passport!, documents!]
+  const right = [passport!, more!]
 
   return (
     <nav

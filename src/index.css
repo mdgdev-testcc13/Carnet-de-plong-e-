@@ -137,3 +137,130 @@
     display: none;
   }
 }
+
+/* -----------------------------------------------------------------------------
+   Mode sombre (Profil › Apparence) : la classe « dark » sur <html> remappe les
+   gris et les surfaces. Les en-têtes dégradés « océan » restent identiques, le
+   passeport garde son papier clair (comme un vrai passeport).
+   ----------------------------------------------------------------------------- */
+:root {
+  --surface: #ffffff;
+  --chart-series: #1d59ae;
+  --chart-series-hover: #2a72cf;
+  --chart-wash: rgb(29 89 174 / 0.1);
+  --chart-grid: #e2e8f0;
+  --chart-axis: #64748b;
+  --chart-text: #0f172a;
+}
+
+html.dark {
+  color-scheme: dark;
+  --surface: #0e1d31;
+  --color-foam: #06101d;
+  --color-slate-50: #11223a;
+  --color-slate-100: #162a44;
+  --color-slate-200: #213856;
+  --color-slate-300: #2f4a6e;
+  --color-slate-400: #6d83a0;
+  --color-slate-500: #92a5bd;
+  --color-slate-600: #b0bfd2;
+  --color-slate-700: #c9d4e2;
+  --color-slate-800: #dce4ee;
+  --color-slate-900: #edf2f8;
+  --color-slate-950: #f6f9fc;
+  /* Teintes pâles (fonds de pastilles, survols) → teintes profondes */
+  --color-ocean-50: #102a4c;
+  --color-rose-50: #3a1520;
+  --color-rose-100: #4a1a28;
+  --color-rose-200: #5e2232;
+  --color-amber-50: #33250b;
+  --color-amber-100: #43310e;
+  --color-amber-200: #5c4515;
+  --color-emerald-50: #0b2e24;
+  --color-emerald-100: #0f3d30;
+  --color-teal-50: #0a2c2c;
+  --color-sky-50: #0c2a40;
+  --color-indigo-50: #1b1f4b;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px -12px rgb(0 0 0 / 0.6);
+  --chart-series: #5d9fea;
+  --chart-series-hover: #84b8f2;
+  --chart-wash: rgb(93 159 234 / 0.16);
+  --chart-grid: #213856;
+  --chart-axis: #92a5bd;
+  --chart-text: #edf2f8;
+}
+
+@layer utilities {
+  /* Surfaces */
+  :where(html.dark) .bg-white,
+  :where(html.dark) .card,
+  :where(html.dark) .input {
+    background-color: var(--surface);
+  }
+  :where(html.dark) .input:disabled {
+    background-color: var(--color-slate-50);
+  }
+  :where(html.dark) .bg-white\/85 {
+    background-color: rgb(14 29 49 / 0.85);
+  }
+  :where(html.dark) .bg-white\/70,
+  :where(html.dark) .bg-white\/60 {
+    background-color: rgb(14 29 49 / 0.7);
+  }
+  :where(html.dark) .bg-foam\/85,
+  :where(html.dark) .bg-foam\/90 {
+    background-color: rgb(6 16 29 / 0.88);
+  }
+  :where(html.dark) .ring-white {
+    --tw-ring-color: var(--surface);
+  }
+  /* Puces « sélectionnées » foncées : texte foncé sur fond devenu clair */
+  :where(html.dark) :is(.bg-slate-900, .bg-slate-800).text-white {
+    color: var(--color-ocean-950);
+  }
+
+  /* ocean-100 sert aussi de texte sur les en-têtes foncés : on ne cible que les fonds */
+  :where(html.dark) .bg-ocean-100,
+  :where(html.dark) .hover\:bg-ocean-100:hover {
+    background-color: #15345e;
+  }
+  :where(html.dark) .text-ocean-600 {
+    color: #6fabef;
+  }
+  :where(html.dark) .text-ocean-700 {
+    color: #8fc0f5;
+  }
+  :where(html.dark) .text-ocean-800,
+  :where(html.dark) .text-ocean-900 {
+    color: #b3d5fa;
+  }
+  :where(html.dark) .border-ocean-300 {
+    border-color: #2f5c94;
+  }
+  :where(html.dark) .text-rose-700,
+  :where(html.dark) .text-rose-600 {
+    color: #fda4af;
+  }
+  :where(html.dark) .text-amber-700,
+  :where(html.dark) .text-amber-800,
+  :where(html.dark) .text-amber-900,
+  :where(html.dark) :where(.bg-amber-50) .text-amber-950 {
+    color: #fcd34d;
+  }
+  :where(html.dark) .text-emerald-700,
+  :where(html.dark) .text-emerald-800 {
+    color: #6ee7b7;
+  }
+  :where(html.dark) .text-sky-700 {
+    color: #7dd3fc;
+  }
+  :where(html.dark) :is(.bg-lagoon-200\/40, .bg-lagoon-200\/50, .bg-lagoon-200\/60) {
+    background-color: rgb(20 184 166 / 0.16);
+  }
+  :where(html.dark) :is(.text-teal-700, .text-teal-800, .text-teal-900) {
+    color: #5eead4;
+  }
+  :where(html.dark) .text-indigo-600 {
+    color: #a5b4fc;
+  }
+}

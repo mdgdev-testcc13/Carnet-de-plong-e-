@@ -75,6 +75,11 @@ jobs:
           grep -A2 "due_after_sending" sql.log | grep -qE '^ +0$'
           # la suppression de compte doit tout effacer
           grep -A2 "bob_users" sql.log | grep -qE '^ +0 \| +0 \| +1$'
+          # migration 3 : numérotation reprise après l'historique, objectif validé par QR, partage accepté
+          grep -qE '^ +88 \| Planier' sql.log
+          grep -qE 'Remontée assistée \| Jean Moniteur' sql.log
+          grep -qE '^ Planier +\| Alice' sql.log
+          grep -q "20261203100000_logbook_plus.sql (passage 2) : OK" sql.log
 
   deploy:
     name: Déployer sur GitHub Pages

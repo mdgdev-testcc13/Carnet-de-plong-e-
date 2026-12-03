@@ -9,26 +9,32 @@ import { invalidateDiveData, qk, queryClient } from '@/lib/queryClient'
 export function useRealtimeSync(userId: string | undefined) {
   useEffect(() => {
     if (!userId) return
-    let timer: ReturnType<typeof setTimeout> | undefined
-    const debounced = (fn: () => unknown) => {
-      clearTimeout(timer)
-      timer = setTimeout(fn, 400)
+    // Un minuteur par table : deux tables modifiées ensemble sont toutes deux rafraîchies
+    const timers = new Map<string, ReturnType<typeof setTimeout>>()
+    const debounced = (key: string, fn: () => unknown) => {
+      clearTimeout(timers.get(key))
+      timers.set(key, setTimeout(fn, 400))
     }
 
     const channel = supabase
       .channel(`carnet:${userId}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'dives', filter: `user_id=eq.${userId}` }, () =>
-        debounced(invalidateDiveData),
+        debounced('dives', invalidateDiveData),
       )
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'documents', filter: `user_id=eq.${userId}` },
-        () => debounced(() => queryClient.invalidateQueries({ queryKey: qk.documents })),
+        () => debounced('documents', () => queryClient.invalidateQueries({ queryKey: qk.documents })),
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'dive_shares', filter: `to_user=eq.${userId}` },
+        () => debounced('shares', () => queryClient.invalidateQueries({ queryKey: qk.shares })),
       )
       .subscribe()
 
     return () => {
-      clearTimeout(timer)
+      timers.forEach(clearTimeout)
       void supabase.removeChannel(channel)
     }
   }, [userId])

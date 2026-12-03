@@ -4,7 +4,7 @@ import { cn } from './ui/cn'
 
 const TIERS = {
   bronze: { ring: 'from-amber-600 to-orange-800', text: 'text-orange-950' },
-  silver: { ring: 'from-slate-300 to-slate-500', text: 'text-slate-900' },
+  silver: { ring: 'from-[#cbd5e1] to-[#64748b]', text: 'text-[#0f172a]' },
   gold: { ring: 'from-yellow-300 to-amber-500', text: 'text-amber-950' },
 }
 
@@ -22,7 +22,7 @@ export function BadgeSeal({ state, compact }: { state: BadgeState; compact?: boo
           earned ? `bg-gradient-to-br ${tier.ring} shadow-md` : 'bg-slate-200',
         )}
       >
-        <div className={cn('grid h-full w-full place-items-center rounded-full border-2 border-dashed', earned ? 'border-white/60 bg-white/85' : 'border-slate-300 bg-slate-100')}>
+        <div className={cn('grid h-full w-full place-items-center rounded-full border-2 border-dashed', earned ? 'border-white/60 bg-[#ffffffd9]' : 'border-slate-300 bg-slate-100')}>
           <Icon className={cn(compact ? 'size-6' : 'size-8', earned ? tier.text : 'text-slate-400')} aria-hidden />
         </div>
         {!earned && state.progress > 0 && (

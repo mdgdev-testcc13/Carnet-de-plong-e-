@@ -18,6 +18,10 @@ export type Database = {
           certification_level: string | null
           club: string | null
           email_reminders: boolean
+          prior_dives: number
+          prior_minutes: number
+          packing_list: Json
+          buddy_code: string
           created_at: string
           updated_at: string
         }
@@ -27,6 +31,9 @@ export type Database = {
           certification_level?: string | null
           club?: string | null
           email_reminders?: boolean
+          prior_dives?: number
+          prior_minutes?: number
+          packing_list?: Json
           created_at?: string
           updated_at?: string
         }
@@ -36,6 +43,9 @@ export type Database = {
           certification_level?: string | null
           club?: string | null
           email_reminders?: boolean
+          prior_dives?: number
+          prior_minutes?: number
+          packing_list?: Json
           created_at?: string
           updated_at?: string
         }
@@ -59,6 +69,7 @@ export type Database = {
           technical: Json
           country_code: string | null
           species: string[]
+          rating: number | null
           created_at: string
           updated_at: string
         }
@@ -79,6 +90,7 @@ export type Database = {
           technical?: Json
           country_code?: string | null
           species?: string[]
+          rating?: number | null
           created_at?: string
           updated_at?: string
         }
@@ -99,6 +111,7 @@ export type Database = {
           technical?: Json
           country_code?: string | null
           species?: string[]
+          rating?: number | null
           created_at?: string
           updated_at?: string
         }
@@ -229,7 +242,8 @@ export type Database = {
       dive_validations: {
         Row: {
           id: string
-          dive_id: string
+          dive_id: string | null
+          skill_id: string | null
           user_id: string
           token: string
           created_at: string
@@ -243,7 +257,8 @@ export type Database = {
         }
         Insert: {
           id?: string
-          dive_id: string
+          dive_id?: string | null
+          skill_id?: string | null
           user_id?: string
           token?: string
           created_at?: string
@@ -252,6 +267,97 @@ export type Database = {
         Update: {
           expires_at?: string
         }
+        Relationships: []
+      }
+      emergency_cards: {
+        Row: { user_id: string; data: Json; updated_at: string }
+        Insert: { user_id?: string; data?: Json; updated_at?: string }
+        Update: { user_id?: string; data?: Json; updated_at?: string }
+        Relationships: []
+      }
+      gear: {
+        Row: {
+          id: string
+          user_id: string
+          kind: string
+          name: string
+          brand: string | null
+          model: string | null
+          serial_number: string | null
+          purchased_on: string | null
+          maintenance: Json
+          notes: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          user_id?: string
+          kind?: string
+          name: string
+          brand?: string | null
+          model?: string | null
+          serial_number?: string | null
+          purchased_on?: string | null
+          maintenance?: Json
+          notes?: string | null
+        }
+        Update: {
+          kind?: string
+          name?: string
+          brand?: string | null
+          model?: string | null
+          serial_number?: string | null
+          purchased_on?: string | null
+          maintenance?: Json
+          notes?: string | null
+        }
+        Relationships: []
+      }
+      training_skills: {
+        Row: {
+          id: string
+          user_id: string
+          level: string
+          label: string
+          position: number
+          validated_at: string | null
+          validator_name: string | null
+          validator_qualification: string | null
+          validation_comment: string | null
+          signature_svg: string | null
+          created_at: string
+        }
+        Insert: { id?: string; level: string; label: string; position?: number }
+        Update: { level?: string; label?: string; position?: number }
+        Relationships: []
+      }
+      favorite_sites: {
+        Row: { id: string; user_id: string; site_name: string; notes: string | null; created_at: string; updated_at: string }
+        Insert: { id?: string; user_id?: string; site_name: string; notes?: string | null }
+        Update: { site_name?: string; notes?: string | null }
+        Relationships: []
+      }
+      buddy_links: {
+        Row: { user_a: string; user_b: string; created_at: string }
+        Insert: { user_a: string; user_b: string }
+        Update: { user_a?: string; user_b?: string }
+        Relationships: []
+      }
+      dive_shares: {
+        Row: {
+          id: string
+          from_user: string
+          to_user: string
+          source_dive_id: string | null
+          snapshot: Json
+          status: string
+          created_at: string
+          responded_at: string | null
+          accepted_dive_id: string | null
+        }
+        Insert: { from_user: string; to_user: string; snapshot: Json }
+        Update: { status?: string }
         Relationships: []
       }
       passports: {
@@ -351,6 +457,7 @@ export type Database = {
           technical: Json | null
           country_code: string | null
           species: string[] | null
+          rating: number | null
           created_at: string | null
           updated_at: string | null
           dive_number: number | null
@@ -369,6 +476,9 @@ export type Database = {
           record_dive_id: string | null
           record_site_name: string | null
           record_started_at: string | null
+          logged_dives: number | null
+          prior_dives: number | null
+          prior_minutes: number | null
         }
         Relationships: []
       }
@@ -382,17 +492,20 @@ export type Database = {
         Args: { p_token: string }
         Returns: {
           status: string
+          kind: string
           diver_name: string
-          dive_number: number
-          site_name: string
+          dive_number: number | null
+          site_name: string | null
           location: string | null
           country_code: string | null
-          started_at: string
-          duration_min: number
-          max_depth_m: number
+          started_at: string | null
+          duration_min: number | null
+          max_depth_m: number | null
           buddy: string | null
           dive_center: string | null
-          technical: Json
+          technical: Json | null
+          skill_level: string | null
+          skill_label: string | null
           expires_at: string
           signed_at: string | null
           signer_name: string | null
@@ -412,6 +525,26 @@ export type Database = {
       delete_my_account: {
         Args: never
         Returns: undefined
+      }
+      add_buddy: {
+        Args: { p_code: string }
+        Returns: { buddy_id: string; display_name: string }[]
+      }
+      my_buddies: {
+        Args: never
+        Returns: { buddy_id: string; display_name: string; certification_level: string | null; club: string | null; since: string }[]
+      }
+      regenerate_buddy_code: {
+        Args: never
+        Returns: string
+      }
+      share_dive: {
+        Args: { p_dive_id: string; p_buddy: string }
+        Returns: string
+      }
+      respond_dive_share: {
+        Args: { p_share_id: string; p_accept: boolean }
+        Returns: string | null
       }
     }
     Enums: {

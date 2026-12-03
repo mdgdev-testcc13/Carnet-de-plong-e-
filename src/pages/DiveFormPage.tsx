@@ -24,8 +24,10 @@ import type { DiveEntry, DiveInput, DivePhoto, PassportStamp } from '@/lib/types
 import { PhotoPicker } from '@/components/PhotoPicker'
 import { ClubLogo } from '@/components/ClubPicker'
 import { CLUBS, clubLabel, findClub } from '@/lib/clubs'
-import { useProfile } from '@/hooks/useProfile'
+import { usePriorLog, useProfile } from '@/hooks/useProfile'
 import { StampRevealModal } from '@/components/StampRevealModal'
+import { StarRatingInput } from '@/components/StarRating'
+import { NitroxHint } from '@/components/NitroxHint'
 import { CountrySelect } from '@/components/CountrySelect'
 import { SpeciesPicker } from '@/components/SpeciesPicker'
 import { ImportSheet } from '@/components/ImportSheet'
@@ -154,6 +156,8 @@ function DiveForm({ dive, photos, existingProfileSource }: { dive: DiveEntry | n
   const [technical, setTechnical] = useState<TechnicalDraft>(() => technicalToDraft(dive?.technical))
   const [country, setCountry] = useState<string | null>(dive?.country_code ?? null)
   const [species, setSpecies] = useState<string[]>(dive?.species ?? [])
+  const [rating, setRating] = useState<number | null>(dive?.rating ?? null)
+  const prior = usePriorLog()
   const [newPhotos, setNewPhotos] = useState<File[]>([])
   const [removedPhotoIds, setRemovedPhotoIds] = useState<string[]>([])
   const [profile, setProfile] = useState<ProfileInput | null>(null)
@@ -297,6 +301,7 @@ function DiveForm({ dive, photos, existingProfileSource }: { dive: DiveEntry | n
       technical: tech.params,
       country_code: country ?? guessCountryCode(values.location),
       species,
+      rating,
     }
 
     try {
@@ -327,7 +332,7 @@ function DiveForm({ dive, photos, existingProfileSource }: { dive: DiveEntry | n
       }
       if (result.created && result.stamp) {
         const draft = { ...input, id: result.diveId, photo_count: newPhotos.length }
-        const badges = newlyEarned(previous, [...previous, draft])
+        const badges = newlyEarned(previous, [...previous, draft], prior)
         setReveal({ stamp: result.stamp, diveId: result.diveId, badges })
       } else {
         toast.success(result.created ? 'Plongée enregistrée.' : 'Modifications enregistrées.')
@@ -537,6 +542,7 @@ function DiveForm({ dive, photos, existingProfileSource }: { dive: DiveEntry | n
                       }
                     </Field>
                   ))}
+                  {group.id === 'gas' && <NitroxHint gas={technical.gas_mix} depth={values.depth} />}
                   {numbers.length > 0 && (
                     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                       {numbers.map((field) =>
@@ -562,7 +568,7 @@ function DiveForm({ dive, photos, existingProfileSource }: { dive: DiveEntry | n
           </div>
         </Section>
 
-        <Section title="Binôme & notes">
+        <Section title="Binôme, notes & appréciation">
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Binôme / palanquée" optional>
               {(p) => <Input {...p} maxLength={120} placeholder="ex. Léa, Hugo" value={values.buddy} onChange={(e) => set('buddy')(e.target.value)} />}
@@ -601,6 +607,9 @@ function DiveForm({ dive, photos, existingProfileSource }: { dive: DiveEntry | n
               )}
             </Field>
           </div>
+          <Field label="Appréciation" optional className="mt-3">
+            {(p) => <StarRatingInput id={p.id} value={rating} onChange={setRating} />}
+          </Field>
           <Field label="Notes" optional className="mt-3">
             {(p) => (
               <Textarea

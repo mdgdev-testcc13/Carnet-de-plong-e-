@@ -32,9 +32,12 @@ import type { DiveEntry } from './types'
 
 type BadgeDive = Pick<DiveEntry, 'id' | 'started_at' | 'duration_min' | 'max_depth_m' | 'technical' | 'species' | 'country_code' | 'photo_count'>
 
+/** Historique antérieur au carnet numérique (plongées et minutes) */
+export type PriorLog = { dives: number; minutes: number }
+
 type Rule =
   | { kind: 'first'; test: (d: BadgeDive) => boolean }
-  | { kind: 'sum'; value: (d: BadgeDive) => number; target: number; unit?: string }
+  | { kind: 'sum'; value: (d: BadgeDive) => number; target: number; unit?: string; prior?: keyof PriorLog }
   | { kind: 'distinct'; keys: (d: BadgeDive) => string[]; target: number }
 
 export type BadgeDef = {
@@ -47,7 +50,7 @@ export type BadgeDef = {
 }
 
 const hasType = (d: BadgeDive, type: string) => techTags(d.technical, TECH.diveType).includes(type)
-const count = (target: number): Rule => ({ kind: 'sum', value: () => 1, target })
+const count = (target: number): Rule => ({ kind: 'sum', value: () => 1, target, prior: 'dives' })
 
 export const BADGES: BadgeDef[] = [
   { id: 'first', label: 'Premier tampon', description: 'Enregistrer sa première plongée', icon: Stamp, tier: 'bronze', rule: count(1) },
@@ -55,9 +58,9 @@ export const BADGES: BadgeDef[] = [
   { id: 'd25', label: 'Quart de cent', description: '25 plongées enregistrées', icon: Medal, tier: 'silver', rule: count(25) },
   { id: 'd50', label: 'Demi-centurion', description: '50 plongées enregistrées', icon: Trophy, tier: 'silver', rule: count(50) },
   { id: 'd100', label: 'Centurion', description: '100 plongées enregistrées', icon: Crown, tier: 'gold', rule: count(100) },
-  { id: 'h10', label: '10 heures', description: '10 h cumulées sous l’eau', icon: Clock, tier: 'bronze', rule: { kind: 'sum', value: (d) => d.duration_min, target: 600, unit: 'min' } },
-  { id: 'h50', label: '50 heures', description: '50 h cumulées sous l’eau', icon: Hourglass, tier: 'silver', rule: { kind: 'sum', value: (d) => d.duration_min, target: 3000, unit: 'min' } },
-  { id: 'h100', label: '100 heures', description: '100 h cumulées sous l’eau', icon: Hourglass, tier: 'gold', rule: { kind: 'sum', value: (d) => d.duration_min, target: 6000, unit: 'min' } },
+  { id: 'h10', label: '10 heures', description: '10 h cumulées sous l’eau', icon: Clock, tier: 'bronze', rule: { kind: 'sum', value: (d) => d.duration_min, target: 600, unit: 'min', prior: 'minutes' } },
+  { id: 'h50', label: '50 heures', description: '50 h cumulées sous l’eau', icon: Hourglass, tier: 'silver', rule: { kind: 'sum', value: (d) => d.duration_min, target: 3000, unit: 'min', prior: 'minutes' } },
+  { id: 'h100', label: '100 heures', description: '100 h cumulées sous l’eau', icon: Hourglass, tier: 'gold', rule: { kind: 'sum', value: (d) => d.duration_min, target: 6000, unit: 'min', prior: 'minutes' } },
   { id: 'z20', label: 'Zone des 20 m', description: 'Atteindre 20 m', icon: ArrowDown, tier: 'bronze', rule: { kind: 'first', test: (d) => d.max_depth_m >= 20 } },
   { id: 'z40', label: 'Zone des 40 m', description: 'Atteindre 40 m', icon: ArrowDown, tier: 'silver', rule: { kind: 'first', test: (d) => d.max_depth_m >= 40 } },
   { id: 'z60', label: 'Grand bleu', description: 'Dépasser 60 m', icon: ArrowDown, tier: 'gold', rule: { kind: 'first', test: (d) => d.max_depth_m > 60 } },
@@ -81,6 +84,8 @@ export const BADGES: BadgeDef[] = [
 export type BadgeState = {
   badge: BadgeDef
   earned: boolean
+  /** Débloqué grâce à l'historique antérieur (avant le carnet numérique) */
+  earnedBefore?: boolean
   /** Date (heure locale) de la plongée qui a débloqué le badge */
   earnedAt: string | null
   earnedDiveId: string | null
@@ -89,11 +94,12 @@ export type BadgeState = {
   progressLabel: string
 }
 
-export function evaluateBadges(dives: BadgeDive[]): BadgeState[] {
+export function evaluateBadges(dives: BadgeDive[], prior: PriorLog = { dives: 0, minutes: 0 }): BadgeState[] {
   const chrono = [...dives].sort((a, b) => a.started_at.localeCompare(b.started_at))
   return BADGES.map((badge) => {
     const rule = badge.rule
     let earnedDive: BadgeDive | null = null
+    let earnedBefore = false
     let current = 0
     let target = 1
 
@@ -102,9 +108,11 @@ export function evaluateBadges(dives: BadgeDive[]): BadgeState[] {
       current = earnedDive ? 1 : 0
     } else if (rule.kind === 'sum') {
       target = rule.target
+      current = rule.prior ? Math.max(0, prior[rule.prior] || 0) : 0
+      earnedBefore = current >= target
       for (const d of chrono) {
         current += rule.value(d)
-        if (!earnedDive && current >= target) earnedDive = d
+        if (!earnedBefore && !earnedDive && current >= target) earnedDive = d
       }
     } else {
       target = rule.target
@@ -120,19 +128,20 @@ export function evaluateBadges(dives: BadgeDive[]): BadgeState[] {
     const shown = rule.kind === 'sum' && rule.unit === 'min' ? `${Math.floor(current / 60)} / ${target / 60} h` : `${Math.min(current, target)} / ${target}`
     return {
       badge,
-      earned: earnedDive !== null,
+      earned: earnedDive !== null || earnedBefore,
+      earnedBefore,
       earnedAt: earnedDive?.started_at ?? null,
       earnedDiveId: earnedDive?.id ?? null,
       progress,
-      progressLabel: rule.kind === 'first' ? (earnedDive ? 'Obtenu' : 'À débloquer') : shown,
+      progressLabel: rule.kind === 'first' ? (earnedDive ? 'Obtenu' : 'À débloquer') : earnedBefore ? 'Obtenu (historique)' : shown,
     }
   })
 }
 
 /** Badges débloqués entre deux états du carnet (pour l'annonce après enregistrement). */
-export function newlyEarned(before: BadgeDive[], after: BadgeDive[]): BadgeDef[] {
-  const had = new Set(evaluateBadges(before).filter((b) => b.earned).map((b) => b.badge.id))
-  return evaluateBadges(after)
+export function newlyEarned(before: BadgeDive[], after: BadgeDive[], prior?: PriorLog): BadgeDef[] {
+  const had = new Set(evaluateBadges(before, prior).filter((b) => b.earned).map((b) => b.badge.id))
+  return evaluateBadges(after, prior)
     .filter((b) => b.earned && !had.has(b.badge.id))
     .map((b) => b.badge)
 }

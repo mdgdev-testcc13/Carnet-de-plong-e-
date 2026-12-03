@@ -99,15 +99,18 @@ export function useDiveProfile(diveId: string | undefined) {
   })
 }
 
-export function useDiveValidations(diveId: string | undefined) {
+export function useDiveValidations(target: ValidationTarget | undefined) {
+  const key = !target ? '' : 'diveId' in target ? target.diveId : `skill:${target.skillId}`
   return useQuery({
-    queryKey: qk.validations(diveId ?? ''),
-    enabled: Boolean(diveId),
+    queryKey: qk.validations(key),
+    enabled: Boolean(target),
     queryFn: async (): Promise<DiveValidation[]> => {
+      const column = target && 'diveId' in target ? 'dive_id' : 'skill_id'
+      const value = target && 'diveId' in target ? target.diveId : target!.skillId
       const { data, error } = await supabase
         .from('dive_validations')
         .select('*')
-        .eq('dive_id', diveId!)
+        .eq(column, value)
         .order('created_at', { ascending: false })
       if (error) throw error
       return data ?? []
@@ -239,14 +242,26 @@ export function useDeleteDivePhoto() {
 // Validation par un moniteur
 // -----------------------------------------------------------------------------
 
+export type ValidationTarget = { diveId: string } | { skillId: string }
+
+const invalidateValidation = (v: DiveValidation) =>
+  Promise.all([
+    v.dive_id && queryClient.invalidateQueries({ queryKey: qk.validations(v.dive_id) }),
+    v.skill_id && queryClient.invalidateQueries({ queryKey: qk.validations(`skill:${v.skill_id}`) }),
+    v.skill_id && queryClient.invalidateQueries({ queryKey: qk.skills }),
+  ])
+
+/** Demande de validation (QR code) pour une plongée ou un objectif de formation */
 export function useCreateValidation() {
   return useMutation({
-    mutationFn: async (diveId: string): Promise<DiveValidation> => {
-      const { data, error } = await supabase.from('dive_validations').insert({ dive_id: diveId }).select('*').single()
+    mutationFn: async (target: ValidationTarget): Promise<DiveValidation> => {
+      const row: Database['public']['Tables']['dive_validations']['Insert'] =
+        'diveId' in target ? { dive_id: target.diveId } : { skill_id: target.skillId }
+      const { data, error } = await supabase.from('dive_validations').insert(row).select('*').single()
       if (error) throw error
       return data
     },
-    onSuccess: (v) => queryClient.invalidateQueries({ queryKey: qk.validations(v.dive_id) }),
+    onSuccess: invalidateValidation,
   })
 }
 
@@ -257,6 +272,6 @@ export function useDeleteValidation() {
       if (error) throw error
       return v
     },
-    onSuccess: (v) => queryClient.invalidateQueries({ queryKey: qk.validations(v.dive_id) }),
+    onSuccess: invalidateValidation,
   })
 }

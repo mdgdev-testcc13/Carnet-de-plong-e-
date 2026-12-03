@@ -162,3 +162,8 @@ export function initials(name: string | null | undefined, fallback = '?'): strin
     .map((p) => p[0]!.toUpperCase())
     .join('')
 }
+
+/** « 1 plongée », « 3 plongées » : accord simple du français. */
+export function plural(n: number, one: string, many: string = one + 's'): string {
+  return `${n} ${Math.abs(n) >= 2 ? many : one}`
+}

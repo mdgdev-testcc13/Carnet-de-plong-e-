@@ -1,17 +1,20 @@
 import { Link } from 'react-router'
-import { ArrowDown, Camera, ChevronRight, Clock } from 'lucide-react'
+import { ArrowDown, Camera, ChevronRight, Clock, Repeat } from 'lucide-react'
 import { formatDepth, formatDuration, formatShortDate, formatTime } from '@/lib/format'
 import type { DiveEntry } from '@/lib/types'
 import { FadeImage } from './SignedImage'
 import { cn } from './ui/cn'
+import { StarRatingView } from './StarRating'
 
 type Props = {
   dive: DiveEntry
   coverUrl?: string
   className?: string
+  /** Plongée successive (moins de 12 h après la précédente) */
+  successive?: boolean
 }
 
-export function DiveListItem({ dive, coverUrl, className }: Props) {
+export function DiveListItem({ dive, coverUrl, className, successive }: Props) {
   return (
     <Link
       to={`/dives/${dive.id}`}
@@ -53,6 +56,13 @@ export function DiveListItem({ dive, coverUrl, className }: Props) {
             <Clock className="size-3.5 text-teal-500" aria-hidden />
             {formatDuration(dive.duration_min)}
           </span>
+          {successive && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-ocean-50 px-1.5 py-0.5 text-[11px] font-bold text-ocean-700" title="Plongée successive (moins de 12 h après la précédente)">
+              <Repeat className="size-3" aria-hidden />
+              Succ.
+            </span>
+          )}
+          <StarRatingView value={dive.rating} className="max-sm:hidden" />
           {dive.photo_count > 0 && (
             <span className="inline-flex items-center gap-1 text-slate-400">
               <Camera className="size-3.5" aria-hidden />

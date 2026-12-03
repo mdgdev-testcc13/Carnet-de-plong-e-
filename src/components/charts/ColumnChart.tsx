@@ -80,7 +80,7 @@ export function ColumnChart({ data, valueLabel, format = String, height = 180, l
             </g>
           )
         })}
-        <line x1={pad.left} x2={width - pad.right} y1={y(0)} y2={y(0)} stroke="#cbd5e1" strokeWidth={1} />
+        <line x1={pad.left} x2={width - pad.right} y1={y(0)} y2={y(0)} stroke={CHART.axisText} strokeOpacity={0.4} strokeWidth={1} />
       </svg>
       {hover !== null && data[hover] && (
         <ChartTooltip x={pad.left + band * hover + band / 2} y={y(data[hover]!.value)} width={width}>

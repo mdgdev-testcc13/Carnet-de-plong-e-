@@ -1,6 +1,6 @@
 import { NavLink, Link } from 'react-router'
 import { LogOut, Plus } from 'lucide-react'
-import { SIDEBAR_ITEMS } from './nav'
+import { NAV_GROUPS, SIDEBAR_MAIN, type NavItem } from './nav'
 import { Logo } from '../Brand'
 import { cn } from '../ui/cn'
 import { Avatar } from '../Avatar'
@@ -31,26 +31,21 @@ export function Sidebar() {
         Nouvelle plongée
       </Link>
 
-      <nav aria-label="Navigation principale" className="mt-6 flex flex-col gap-1">
-        {SIDEBAR_ITEMS.map(({ to, label, icon: Icon, end }) => (
-          <NavLink
-            key={to}
-            to={to}
-            end={end}
-            className={({ isActive }) =>
-              cn(
-                'flex h-11 items-center gap-3 rounded-2xl px-3.5 text-[15px] font-semibold transition',
-                isActive ? 'bg-ocean-50 text-ocean-700' : 'text-slate-600 hover:bg-slate-900/5 hover:text-slate-900',
-              )
-            }
-          >
-            <Icon className="size-5" aria-hidden />
-            {label}
-          </NavLink>
+      <nav aria-label="Navigation principale" className="-mx-2 mt-6 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-2 pb-4">
+        {SIDEBAR_MAIN.map((item) => (
+          <SideLink key={item.to} {...item} />
+        ))}
+        {NAV_GROUPS.map((group) => (
+          <div key={group.label} className="mt-4 flex flex-col gap-0.5">
+            <p className="px-3.5 pb-1 text-[11px] font-bold tracking-wider text-slate-400 uppercase">{group.label}</p>
+            {group.items.map((item) => (
+              <SideLink key={item.to} {...item} compact />
+            ))}
+          </div>
         ))}
       </nav>
 
-      <div className="mt-auto flex items-center gap-3 rounded-2xl border border-slate-200/70 bg-white p-3">
+      <div className="mt-2 flex shrink-0 items-center gap-3 rounded-2xl border border-slate-200/70 bg-white p-3">
         <Avatar className="size-10 text-sm" />
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-bold text-slate-900">{name}</p>
@@ -67,5 +62,25 @@ export function Sidebar() {
         </button>
       </div>
     </aside>
+  )
+}
+
+function SideLink({ to, label, icon: Icon, end, compact }: NavItem & { compact?: boolean }) {
+  return (
+    <NavLink
+      to={to}
+      end={end}
+      className={({ isActive }) =>
+        cn(
+          'flex shrink-0 items-center gap-3 rounded-2xl px-3.5 font-semibold transition',
+          compact ? 'h-10 text-[14px]' : 'h-11 text-[15px]',
+          isActive ? 'bg-ocean-50 text-ocean-700' : 'text-slate-600 hover:bg-slate-900/5 hover:text-slate-900',
+          to === '/emergency' && !isActive && 'text-rose-600',
+        )
+      }
+    >
+      <Icon className="size-5" aria-hidden />
+      {label}
+    </NavLink>
   )
 }

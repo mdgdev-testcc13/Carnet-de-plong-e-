@@ -143,7 +143,9 @@ grant select, insert, delete on public.dive_validations to authenticated;
 revoke update on public.dive_validations from authenticated;
 
 -- Lecture publique d'une demande, par son jeton
-create or replace function public.get_validation_request(p_token uuid)
+-- (supprimée puis recréée : la migration 3 en étend le format de retour)
+drop function if exists public.get_validation_request(uuid);
+create function public.get_validation_request(p_token uuid)
 returns table (
   status        text,
   diver_name    text,

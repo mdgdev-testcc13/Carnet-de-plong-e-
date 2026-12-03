@@ -10,6 +10,7 @@ import { formatDepth, formatDuration, formatMonthYear } from '@/lib/format'
 import { downloadDivesCsv } from '@/lib/export'
 import type { DiveEntry } from '@/lib/types'
 import { DiveListItem } from '@/components/DiveListItem'
+import { successiveDiveIds } from '@/lib/safety'
 import { DiverIllustration } from '@/components/Brand'
 import { Button, ButtonLink } from '@/components/ui/Button'
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/Feedback'
@@ -55,6 +56,7 @@ export default function LogbookPage() {
   }, [data, deferredQuery])
 
   const groups = useMemo(() => groupByMonth(filtered), [filtered])
+  const successive = useMemo(() => successiveDiveIds(data ?? []), [data])
   const covers = useSignedUrls(
     BUCKETS.divePhotos,
     filtered.slice(0, 60).map((d) => d.cover_path),
@@ -180,7 +182,7 @@ export default function LogbookPage() {
               </div>
               <div className="-mx-2.5 flex flex-col">
                 {group.dives.map((dive) => (
-                  <DiveListItem key={dive.id} dive={dive} coverUrl={covers.data?.[dive.cover_path ?? '']} />
+                  <DiveListItem key={dive.id} dive={dive} coverUrl={covers.data?.[dive.cover_path ?? '']} successive={successive.has(dive.id)} />
                 ))}
               </div>
             </section>

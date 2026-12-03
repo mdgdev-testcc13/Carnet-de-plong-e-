@@ -10,6 +10,7 @@ import { LineChart } from '@/components/charts/LineChart'
 import { BarList } from '@/components/charts/BarList'
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/Feedback'
 import { PageHeader } from '@/components/ui/PageHeader'
+import { usePriorLog } from '@/hooks/useProfile'
 import { cn } from '@/components/ui/cn'
 import type { DiveEntry } from '@/lib/types'
 
@@ -117,10 +118,19 @@ export default function StatsPage() {
   }, [dives])
 
   const months = useMemo(() => monthBuckets(dives, period), [dives, period])
+  const prior = usePriorLog()
 
   return (
     <div className="flex flex-col gap-5 animate-fade-up">
-      <PageHeader back title="Statistiques" subtitle="Calculées automatiquement à partir du carnet." />
+      <PageHeader
+        back
+        title="Statistiques"
+        subtitle={
+          prior.dives > 0 || prior.minutes > 0
+            ? `Plongées du carnet numérique. Historique antérieur : ${prior.dives} plongées, ${formatDuration(prior.minutes)} (inclus dans les totaux de l’accueil).`
+            : 'Calculées automatiquement à partir du carnet.'
+        }
+      />
 
       {/* Filtre de période : une ligne, au-dessus de tout ce qu'il concerne */}
       <div role="radiogroup" aria-label="Période" className="scrollbar-none -mx-4 flex gap-2 overflow-x-auto px-4">

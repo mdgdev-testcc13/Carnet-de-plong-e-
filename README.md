@@ -17,6 +17,12 @@ Application web **mobile-first** pour tenir son carnet de plongée sous-marine.
 - **Carte des sites** (OpenStreetMap), **aquarium** de la faune observée, **statistiques** : plongées par mois, zones de profondeur, **consommation d'air** en L/min.
 - **Validation par un moniteur** : un QR code ouvre une page où le directeur de plongée signe au doigt, sans créer de compte.
 - **Export** du carnet en **PDF** (imprimable, avec les signatures) et en CSV.
+- **Mon historique** : reprenez un ancien carnet sans tout ressaisir (nombre de plongées et heures « avant ce carnet », **import CSV** depuis un tableur ou une autre appli, **saisie rapide** ligne par ligne).
+- **Sécurité** : intervalle de surface et plongées **successives** (repère MN90), compte à rebours **« pas d'avion avant… »**, **fiche d'urgence hors ligne** (196 CROSS, 112, 15, contacts, infos médicales que vous choisissez d'y mettre), **calculs Nitrox** (MOD, PpO2, meilleur mélange) et alerte sur chaque plongée.
+- **Formation** : **prérogatives** FFESSM / PADI / CMAS selon votre niveau, alerte si une plongée les dépasse, **objectifs de formation** validés par le moniteur via le même QR code.
+- **Matériel** : inventaire avec **révisions** (détendeur, TIV, requalification…), rappels par e-mail et au calendrier.
+- **Binômes** : liez vos carnets par un code et **envoyez une plongée commune** : elle s'ajoute au carnet de l'autre, avec son tampon.
+- Les petits plus : **note** de 1 à 5 étoiles, **sites favoris** avec vos notes, **check-list du sac**, **mode sombre** (clair / sombre / auto).
 - **Bonus facultatif** : import depuis un **ordinateur de plongée** (Garmin Descent `.fit`, ou UDDF), avec le graphique du **profil**. Le carnet fonctionne exactement pareil sans ordinateur.
 - Comptes Supabase (e-mail + mot de passe, Google en option), RLS stricte, **suppression de compte**, rappels d'expiration par **e-mail** (option serveur).
 
@@ -42,9 +48,10 @@ L'architecture détaillée (schéma SQL, RLS, Storage, tampons, hors ligne, vali
 1. Créez un projet sur [supabase.com](https://supabase.com) (offre gratuite suffisante). À la création, dans *Data access* : laissez **Enable Data API** coché, **décochez** *Grant API access to new tables automatically* et cochez *Enable RLS on new tables automatically*. Les scripts donnent eux-mêmes les droits nécessaires.
 2. **Base de données** : dans *SQL Editor › New query*, exécutez **dans l'ordre** :
    1. [`supabase/migrations/20261202000000_init.sql`](supabase/migrations/20261202000000_init.sql) : tables, RLS, tampons, statistiques, buckets Storage ;
-   2. [`supabase/migrations/20261202100000_features.sql`](supabase/migrations/20261202100000_features.sql) : pays, faune, profils, validation moniteur, rappels, suppression de compte.
+   2. [`supabase/migrations/20261202100000_features.sql`](supabase/migrations/20261202100000_features.sql) : pays, faune, profils, validation moniteur, rappels, suppression de compte ;
+   3. [`supabase/migrations/20261203100000_logbook_plus.sql`](supabase/migrations/20261203100000_logbook_plus.sql) : historique, note, fiche d'urgence, matériel, objectifs de formation, sites favoris, binômes et partage.
 
-   Les deux scripts peuvent être relancés sans risque.
+   Les scripts peuvent être relancés sans risque.
 3. **Authentification** : *Authentication › URL Configuration*
    - **Site URL** : l'adresse de production, par exemple `https://<utilisateur>.github.io/<depot>/`.
    - **Redirect URLs** : ajoutez `http://localhost:5173/**` et `https://<utilisateur>.github.io/<depot>/**` (ou votre domaine Vercel/Netlify).
@@ -116,7 +123,9 @@ L'application est complète sans ces réglages. Ils ajoutent des e-mails automat
 
 ### Rappels d'expiration par e-mail
 
-Une Edge Function envoie un e-mail à J-30, J-7 et le jour J pour les documents qui expirent (certificat médical, licence…). Chaque rappel ne part qu'une fois. Chacun peut les désactiver dans *Profil › Rappels*. Les **rappels au calendrier** (`.ics`, depuis *Documents*) fonctionnent, eux, sans aucune configuration.
+Une Edge Function envoie un e-mail à J-30, J-7 et le jour J pour les documents qui expirent (certificat médical, licence…) et pour les **révisions du matériel**. Une personne qui a les deux reçoit un seul e-mail. Chaque rappel ne part qu'une fois. Chacun peut les désactiver dans *Profil › Rappels*. Les **rappels au calendrier** (`.ics`, depuis *Documents* et *Matériel*) fonctionnent, eux, sans aucune configuration.
+
+> Après une mise à jour de [`index.ts`](supabase/functions/expiry-reminders/index.ts), redéployez la fonction (même procédure) pour qu'elle prenne en compte les nouveautés.
 
 1. Créez un compte sur [resend.com](https://resend.com) (gratuit jusqu'à 100 e-mails/jour) et une **clé API**. Sans domaine vérifié, Resend n'envoie qu'à l'adresse de votre compte Resend : c'est suffisant pour un usage personnel.
 2. Dans Supabase, ouvrez *Edge Functions › Deploy a new function › Via Editor*. Nommez-la `expiry-reminders`, collez le contenu de [`supabase/functions/expiry-reminders/index.ts`](supabase/functions/expiry-reminders/index.ts) (fichier autonome), **décochez « Verify JWT »**, puis déployez.
@@ -177,6 +186,22 @@ La lecture des `.fit` utilise le [Garmin FIT SDK](https://developer.garmin.com/f
 
 Sur la fiche d'une plongée, touchez **Générer le QR code**. Le moniteur le scanne, vérifie la plongée, indique son nom et sa qualification, puis **signe au doigt**. La signature apparaît en direct sur votre fiche et figure dans l'export PDF. Le lien est valable 7 jours et ne peut servir qu'une fois.
 
+Même principe pour un **objectif de formation** (*Plus › Formation*) : touchez l'objectif, puis **Générer le QR code**.
+
+### Reprendre un ancien carnet
+
+*Plus › Mon historique* :
+- **Avant ce carnet** : indiquez simplement le nombre de plongées et le temps total déjà effectués. Ils s'ajoutent aux totaux de l'accueil et aux badges, et la numérotation continue à la suite.
+- **Importer un tableur** : un fichier CSV (Excel, Numbers, Google Sheets, export d'une autre application). Les colonnes sont reconnues automatiquement (date, heure, durée, profondeur, site, lieu, binôme, mélange…) ; un aperçu signale les lignes invalides et les doublons avant l'import. Un modèle est téléchargeable sur la page.
+- **Saisie rapide** : date, site, profondeur et durée, ligne par ligne. Le reste se complète plus tard.
+
+### Sécurité, binômes et matériel
+
+- **Pas d'avion** : après la dernière plongée, l'accueil affiche l'heure à partir de laquelle prendre l'avion (12 h, 18 h si plusieurs plongées ou plusieurs jours, 24 h après des paliers obligatoires). Ce sont des repères indicatifs : votre ordinateur et votre formation font foi.
+- **Urgence** (bouton *SOS* de l'accueil) : numéros d'urgence, gestes à faire, personnes à prévenir et dernière plongée, consultables **sans réseau**. Chaque information médicale est facultative.
+- **Binômes** : échangez vos codes dans *Plus › Binômes*. Seuls le nom, le niveau et le club sont visibles. Une plongée partagée transmet le lieu, la date, la profondeur, la durée, les conditions et la faune, jamais les photos, notes ou documents.
+- **Matériel** : chaque équipement a ses révisions et leur périodicité (préremplies, modifiables). Le bouton *Fait* enregistre la révision du jour.
+
 ---
 
 ## 6. Faire évoluer l'application
@@ -233,6 +258,7 @@ Si vous ajoutez une colonne à `dives`, recréez la vue `dive_log` pour qu'elle 
 ## 7. Sécurité en bref
 
 - RLS activée sur toutes les tables, avec `user_id = auth.uid()` partout.
+- **Binômes** : un lien ne se crée qu'avec le code de l'autre (fonction RPC) et l'on ne voit d'un binôme que son nom, son niveau et son club. Une plongée partagée est une copie figée : le destinataire l'accepte ou la refuse, sans jamais accéder au carnet de l'expéditeur.
 - Le passeport et les tampons sont en **lecture seule** pour le client : seuls les triggers SQL écrivent.
 - **Validation moniteur** : le plongeur ne peut ni modifier ni fabriquer une signature. Le moniteur, sans compte, n'accède qu'à la plongée liée à son jeton secret (deux fonctions RPC), signe une seule fois et avant expiration. La signature n'est que du tracé vectoriel, contrôlé côté base.
 - Les buckets Storage sont **privés**, chaque utilisateur est cloisonné dans son dossier `{user_id}/…`, et les fichiers sont servis par des URL signées d'une heure.

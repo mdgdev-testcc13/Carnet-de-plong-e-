@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
-import { BellRing, Camera, ChevronRight, Download, FileText, Fish, FolderLock, KeyRound, LogOut, Map, Stamp, ChartColumn, Trash2 } from 'lucide-react'
+import { BellRing, Camera, ChevronRight, Download, FileText, FolderLock, GraduationCap, History, KeyRound, LogOut, Monitor, Moon, Sun, Trash2, Upload, Users } from 'lucide-react'
 import { useAuth, useUser } from '@/hooks/useAuth'
 import { useDeleteAccount, useDisplayName, useProfile, useUpdateProfile } from '@/hooks/useProfile'
 import { usePassport } from '@/hooks/usePassport'
@@ -19,6 +19,8 @@ import { PageHeader, SectionTitle } from '@/components/ui/PageHeader'
 import { useToast } from '@/components/ui/Toast'
 import { PasswordInput } from './auth/PasswordInput'
 import { chooseLogo, useLogo } from '@/hooks/useLogo'
+import { chooseTheme, useTheme } from '@/hooks/useTheme'
+import type { ThemeChoice } from '@/lib/theme'
 import { DEFAULT_LOGO, LOGOS, type LogoId } from '@/lib/logos'
 import { cn } from '@/components/ui/cn'
 import { Avatar } from '@/components/Avatar'
@@ -112,11 +114,15 @@ function ProfileContent({ profile }: { profile: Profile | null }) {
           <section>
             <SectionTitle>Raccourcis</SectionTitle>
             <div className="card divide-y divide-slate-100 overflow-hidden">
+              <ShortcutLink
+                to="/import"
+                icon={<History className="size-5" />}
+                label={profile?.prior_dives ? `Historique : ${profile.prior_dives} plongées avant ce carnet` : 'Plongées d’avant ce carnet'}
+              />
+              <ShortcutLink to="/import" icon={<Upload className="size-5" />} label="Importer un tableur (CSV)" />
+              <ShortcutLink to="/training" icon={<GraduationCap className="size-5" />} label="Formation et prérogatives" />
+              <ShortcutLink to="/buddies" icon={<Users className="size-5" />} label="Mes binômes" />
               <ShortcutLink to="/documents" icon={<FolderLock className="size-5" />} label="Mes documents officiels" />
-              <ShortcutLink to="/passport" icon={<Stamp className="size-5" />} label="Mon passeport" />
-              <ShortcutLink to="/map" icon={<Map className="size-5" />} label="Carte des sites" />
-              <ShortcutLink to="/aquarium" icon={<Fish className="size-5" />} label="Mon aquarium" />
-              <ShortcutLink to="/stats" icon={<ChartColumn className="size-5" />} label="Statistiques" />
             </div>
           </section>
 
@@ -150,7 +156,8 @@ function ProfileContent({ profile }: { profile: Profile | null }) {
               <span className="min-w-0 flex-1">
                 <span className="block text-[15px] font-semibold text-slate-800">E-mails avant expiration</span>
                 <span className="block text-[13px] text-slate-500">
-                  Certificat médical, licence, assurance : 30 jours, 7 jours et le jour même. Rappels au calendrier : depuis Documents.
+                  Certificat médical, licence, assurance et révisions du matériel : 30 jours, 7 jours et le jour même. Rappels au calendrier : depuis
+                  Documents et Matériel.
                 </span>
               </span>
               <input
@@ -307,6 +314,41 @@ function DeleteAccount() {
   )
 }
 
+const THEMES: { id: ThemeChoice; label: string; icon: React.ReactNode }[] = [
+  { id: 'light', label: 'Clair', icon: <Sun className="size-5" /> },
+  { id: 'dark', label: 'Sombre', icon: <Moon className="size-5" /> },
+  { id: 'auto', label: 'Auto', icon: <Monitor className="size-5" /> },
+]
+
+/** Thème clair / sombre / comme le téléphone */
+function ThemePicker() {
+  const theme = useTheme()
+  return (
+    <div className="mb-5">
+      <p className="text-[15px] font-semibold text-slate-800">Thème</p>
+      <div role="radiogroup" aria-label="Thème" className="mt-2 grid grid-cols-3 gap-2 rounded-2xl bg-slate-100 p-1">
+        {THEMES.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            role="radio"
+            aria-checked={theme === t.id}
+            onClick={() => void chooseTheme(t.id).catch(() => undefined)}
+            className={cn(
+              'flex h-11 items-center justify-center gap-2 rounded-xl text-sm font-semibold transition',
+              theme === t.id ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-800',
+            )}
+          >
+            {t.icon}
+            {t.label}
+          </button>
+        ))}
+      </div>
+      <p className="mt-1.5 text-xs text-slate-500">« Auto » suit le réglage clair / sombre du téléphone.</p>
+    </div>
+  )
+}
+
 /** Choix du logo de l'application (enregistré dans le compte). */
 function AppearanceSection() {
   const current = useLogo()
@@ -330,6 +372,7 @@ function AppearanceSection() {
     <section>
       <SectionTitle>Apparence</SectionTitle>
       <div className="card p-4">
+        <ThemePicker />
         <p className="text-[15px] font-semibold text-slate-800">Logo de l'application</p>
         <div role="radiogroup" aria-label="Logo de l'application" className="mt-3 grid grid-cols-3 gap-2.5">
           {LOGOS.map((logo) => {
