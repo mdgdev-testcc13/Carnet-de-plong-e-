@@ -19,6 +19,9 @@ import { FullPageSpinner } from '@/components/ui/Feedback'
 import { PageHeader, SectionTitle } from '@/components/ui/PageHeader'
 import { useToast } from '@/components/ui/Toast'
 import { PasswordInput } from './auth/PasswordInput'
+import { chooseLogo, useLogo } from '@/hooks/useLogo'
+import { DEFAULT_LOGO, LOGOS, type LogoId } from '@/lib/logos'
+import { cn } from '@/components/ui/cn'
 
 const LEVELS = ['Niveau 1', 'Niveau 2', 'Niveau 3', 'Niveau 4', 'Open Water', 'Advanced OW', 'Rescue', 'Moniteur']
 
@@ -104,6 +107,8 @@ function ProfileContent({ profile }: { profile: Profile | null }) {
         </form>
 
         <div className="flex flex-col gap-6">
+          <AppearanceSection />
+
           <section>
             <SectionTitle>Raccourcis</SectionTitle>
             <div className="card divide-y divide-slate-100 overflow-hidden">
@@ -299,5 +304,66 @@ function DeleteAccount() {
         <input className="input" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="off" aria-label="Confirmation" />
       </Modal>
     </>
+  )
+}
+
+/** Choix du logo de l'application (enregistré dans le compte). */
+function AppearanceSection() {
+  const current = useLogo()
+  const toast = useToast()
+  const [saving, setSaving] = useState<LogoId | null>(null)
+
+  async function pick(id: LogoId) {
+    if (id === current) return
+    setSaving(id)
+    try {
+      await chooseLogo(id)
+      toast.success('Logo mis à jour.')
+    } catch {
+      toast.info('Logo changé sur cet appareil. Il sera enregistré dans votre compte au prochain essai avec du réseau.')
+    } finally {
+      setSaving(null)
+    }
+  }
+
+  return (
+    <section>
+      <SectionTitle>Apparence</SectionTitle>
+      <div className="card p-4">
+        <p className="text-[15px] font-semibold text-slate-800">Logo de l'application</p>
+        <div role="radiogroup" aria-label="Logo de l'application" className="mt-3 grid grid-cols-3 gap-2.5">
+          {LOGOS.map((logo) => {
+            const selected = current === logo.id
+            return (
+              <button
+                key={logo.id}
+                type="button"
+                role="radio"
+                aria-checked={selected}
+                onClick={() => void pick(logo.id)}
+                disabled={saving !== null}
+                className={cn(
+                  'relative flex flex-col items-center gap-2 rounded-2xl border-2 p-2.5 pb-3 text-center transition',
+                  selected ? 'border-ocean-500 bg-ocean-50' : 'border-transparent bg-slate-50 hover:bg-slate-100',
+                )}
+              >
+                <img src={logo.src} alt="" className="size-16 drop-shadow-sm sm:size-20" draggable={false} />
+                <span className={cn('text-[13px] leading-tight font-semibold', selected ? 'text-ocean-800' : 'text-slate-700')}>{logo.label}</span>
+                {logo.id === DEFAULT_LOGO && <span className="text-[10px] font-medium text-slate-400">par défaut</span>}
+                {selected && (
+                  <span className="absolute top-1.5 right-1.5 grid size-5 place-items-center rounded-full bg-ocean-600 text-[11px] font-bold text-white" aria-hidden>
+                    ✓
+                  </span>
+                )}
+              </button>
+            )
+          })}
+        </div>
+        <p className="mt-3 text-xs leading-relaxed text-slate-500">
+          Le logo change aussitôt dans l'app et suit votre compte sur tous vos appareils. Sur iPhone, l'icône de l'écran d'accueil est fixée au moment
+          où l'app y est ajoutée : pour la changer, supprimez l'icône puis rajoutez l'app (Partager › Sur l'écran d'accueil).
+        </p>
+      </div>
+    </section>
   )
 }

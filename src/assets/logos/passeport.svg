@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <clipPath id="icon"><rect width="512" height="512" rx="112"/></clipPath>
+    <clipPath id="sceau"><circle cx="256" cy="256" r="122"/></clipPath>
+    <linearGradient id="nuit" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#253C63"/>
+      <stop offset="0.5" stop-color="#14294B"/>
+      <stop offset="1" stop-color="#0C1D38"/>
+    </linearGradient>
+    <radialGradient id="lueur" cx="0.25" cy="0.15" r="0.7">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="rayures" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
+      <rect width="10" height="10" fill="none"/>
+      <line x1="0" y1="0" x2="0" y2="10" stroke="#FFFFFF" stroke-opacity="0.035" stroke-width="3"/>
+    </pattern>
+    <linearGradient id="or" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#E4CC93"/>
+      <stop offset="0.5" stop-color="#C9A86A"/>
+      <stop offset="1" stop-color="#B8955A"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Couverture -->
+  <g clip-path="url(#icon)">
+    <rect width="512" height="512" fill="url(#nuit)"/>
+    <rect width="512" height="512" fill="url(#rayures)"/>
+    <rect width="512" height="512" fill="url(#lueur)"/>
+  </g>
+  <!-- Filet doré type passeport -->
+  <rect x="30" y="30" width="452" height="452" rx="86" fill="none" stroke="#C9A86A" stroke-opacity="0.45" stroke-width="2.5"/>
+
+  <!-- Sceau -->
+  <g fill="none" stroke="url(#or)">
+    <circle cx="256" cy="256" r="150" stroke-width="5"/>
+    <circle cx="256" cy="256" r="136" stroke-width="3.5" stroke-dasharray="0.1 11" stroke-linecap="round"/>
+  </g>
+
+  <!-- Vagues dans le bas du sceau -->
+  <g clip-path="url(#sceau)" fill="none" stroke="#C9A86A" stroke-linecap="round">
+    <path d="M120 318 q22 -14 44 0 t44 0 t44 0 t44 0 t44 0 t44 0" stroke-width="4" stroke-opacity="0.75"/>
+    <path d="M120 346 q22 -14 44 0 t44 0 t44 0 t44 0 t44 0 t44 0" stroke-width="4" stroke-opacity="0.5"/>
+    <path d="M120 374 q22 -14 44 0 t44 0 t44 0 t44 0 t44 0 t44 0" stroke-width="4" stroke-opacity="0.3"/>
+  </g>
+
+  <!-- Rose des vents -->
+  <path d="M256 256 L249.6 249.6 L292.8 219.2 Z" fill="#13284A" stroke="#C9A86A" stroke-width="2.5" stroke-linejoin="round"/><path d="M256 256 L262.4 262.4 L292.8 219.2 Z" fill="#C9A86A" stroke="#C9A86A" stroke-width="2.5" stroke-linejoin="round"/><path d="M256 256 L262.4 249.6 L292.8 292.8 Z" fill="#13284A" stroke="#C9A86A" stroke-width="2.5" stroke-linejoin="round"/><path d="M256 256 L249.6 262.4 L292.8 292.8 Z" fill="#C9A86A" stroke="#C9A86A" stroke-width="2.5" stroke-linejoin="round"/><path d="M256 256 L262.4 262.4 L219.2 292.8 Z" fill="#13284A" stroke="#C9A86A" stroke-width="2.5" stroke-linejoin="round"/><path d="M256 256 L249.6 249.6 L219.2 292.8 Z" fill="#C9A86A" stroke="#C9A86A" stroke-width="2.5" stroke-linejoin="round"/><path d="M256 256 L249.6 262.4 L219.2 219.2 Z" fill="#13284A" stroke="#C9A86A" stroke-width="2.5" stroke-linejoin="round"/><path d="M256 256 L262.4 249.6 L219.2 219.2 Z" fill="#C9A86A" stroke="#C9A86A" stroke-width="2.5" stroke-linejoin="round"/><path d="M256 256 L239.0 256.0 L256.0 144.0 Z" fill="#13284A" stroke="#C9A86A" stroke-width="2.5" stroke-linejoin="round"/><path d="M256 256 L273.0 256.0 L256.0 144.0 Z" fill="#C9A86A" stroke="#C9A86A" stroke-width="2.5" stroke-linejoin="round"/><path d="M256 256 L256.0 239.0 L340.0 256.0 Z" fill="#13284A" stroke="#C9A86A" stroke-width="2.5" stroke-linejoin="round"/><path d="M256 256 L256.0 273.0 L340.0 256.0 Z" fill="#C9A86A" stroke="#C9A86A" stroke-width="2.5" stroke-linejoin="round"/><path d="M256 256 L273.0 256.0 L256.0 368.0 Z" fill="#13284A" stroke="#C9A86A" stroke-width="2.5" stroke-linejoin="round"/><path d="M256 256 L239.0 256.0 L256.0 368.0 Z" fill="#C9A86A" stroke="#C9A86A" stroke-width="2.5" stroke-linejoin="round"/><path d="M256 256 L256.0 273.0 L172.0 256.0 Z" fill="#13284A" stroke="#C9A86A" stroke-width="2.5" stroke-linejoin="round"/><path d="M256 256 L256.0 239.0 L172.0 256.0 Z" fill="#C9A86A" stroke="#C9A86A" stroke-width="2.5" stroke-linejoin="round"/>
+  <circle cx="256" cy="256" r="13" fill="#13284A" stroke="#C9A86A" stroke-width="3"/>
+  <circle cx="256" cy="256" r="5" fill="#C9A86A"/>
+
+  <!-- Bulles au nord -->
+  <g fill="none" stroke="#C9A86A" stroke-width="2.5">
+    <circle cx="256" cy="62" r="7"/>
+    <circle cx="256" cy="83" r="4"/>
+  </g>
+</svg>

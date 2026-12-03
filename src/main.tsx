@@ -12,6 +12,9 @@ import { AuthProvider } from '@/hooks/useAuth'
 import { ToastProvider } from '@/components/ui/Toast'
 import { AppRoutes } from '@/routes'
 import ConfigMissingPage from '@/pages/ConfigMissingPage'
+import { applyHeadIcons, getLogo } from '@/lib/logos'
+
+applyHeadIcons(getLogo())
 
 // basename : gère le sous-chemin GitHub Pages (/<nom-du-depot>/)
 const basename = import.meta.env.BASE_URL.replace(/\/$/, '') || '/'

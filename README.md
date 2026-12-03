@@ -205,6 +205,15 @@ Le formulaire, la fiche de plongée, la page de validation et l'export CSV s'ada
 
 Les badges sont dans [`src/lib/badges.ts`](src/lib/badges.ts) (une règle par badge), les espèces suggérées dans [`src/lib/species.ts`](src/lib/species.ts).
 
+### Ajouter un logo au choix
+
+Les logos proposés dans *Profil › Apparence* sont déclarés dans [`src/lib/logos.ts`](src/lib/logos.ts). Pour en ajouter un, par exemple `requin` :
+1. Déposez le SVG carré (512 × 512, coins arrondis) dans `src/assets/logos/` et ajoutez-le à la liste `LOGOS`.
+2. Exportez la même image **sans coins arrondis** en PNG 180, 192 et 512 px : `public/icons/requin-180.png`, `requin-192.png`, `requin-512.png`.
+3. Copiez `public/manifest-passeport.webmanifest` en `public/manifest-requin.webmanifest` et remplacez `passeport` par `requin` dans les chemins des icônes.
+
+Le logo par défaut est `DEFAULT_LOGO` (« Carnet & bouteilles »).
+
 ### Modifier le schéma
 
 Ajoutez un nouveau fichier dans `supabase/migrations/` (sans modifier les existants), exécutez-le, puis régénérez les types :

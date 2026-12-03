@@ -1,23 +1,11 @@
 import { cn } from './ui/cn'
+import { useLogo } from '@/hooks/useLogo'
+import { logoSrc } from '@/lib/logos'
 
-/** Logo : vagues + bulles */
+/** Logo choisi par l'utilisateur (Profil › Apparence) ; « Carnet & bouteilles » par défaut. */
 export function Logo({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 64 64" className={cn('size-10', className)} aria-hidden>
-      <defs>
-        <linearGradient id="logo-g" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#1a6fa8" />
-          <stop offset="1" stopColor="#0b1c36" />
-        </linearGradient>
-      </defs>
-      <rect width="64" height="64" rx="18" fill="url(#logo-g)" />
-      <path d="M12 38c5 0 5-4 10-4s5 4 10 4 5-4 10-4 5 4 10 4" fill="none" stroke="#5eead4" strokeWidth="3.5" strokeLinecap="round" />
-      <path d="M12 47c5 0 5-4 10-4s5 4 10 4 5-4 10-4 5 4 10 4" fill="none" stroke="#fff" strokeOpacity=".45" strokeWidth="3.5" strokeLinecap="round" />
-      <circle cx="40" cy="17" r="4.5" fill="none" stroke="#fff" strokeWidth="2.5" />
-      <circle cx="31" cy="24" r="2.6" fill="none" stroke="#fff" strokeWidth="2" />
-      <circle cx="36" cy="28.5" r="1.6" fill="#fff" />
-    </svg>
-  )
+  const id = useLogo()
+  return <img src={logoSrc(id)} alt="" aria-hidden className={cn('size-10 shrink-0 select-none', className)} draggable={false} />
 }
 
 /** Décor de vagues + bulles pour les cartes sombres */

@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="ocean" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0E5A7A"/>
+      <stop offset="1" stop-color="#0A2540"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Fond de l'icône -->
+  <rect width="512" height="512" rx="112" fill="url(#ocean)"/>
+
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Bulles qui remontent -->
+    <g stroke="#FFFFFF" stroke-width="10">
+      <circle cx="256" cy="196" r="16"/>
+      <circle cx="230" cy="148" r="11"/>
+      <circle cx="262" cy="108" r="7"/>
+    </g>
+
+    <!-- Carnet ouvert -->
+    <g stroke="#FFFFFF" stroke-width="16">
+      <path d="M256 376 C214 350 164 346 112 360 V240 C164 226 214 230 256 256 Z"/>
+      <path d="M256 376 C298 350 348 346 400 360 V240 C348 226 298 230 256 256 Z"/>
+    </g>
+
+    <!-- Lignes d'écriture en vagues -->
+    <g stroke="#7FD8E8" stroke-width="10">
+      <path d="M144 290 q20 -12 40 0 t40 0"/>
+      <path d="M144 322 q20 -12 40 0 t40 0"/>
+      <path d="M288 290 q20 -12 40 0 t40 0"/>
+      <path d="M288 322 q20 -12 40 0 t40 0"/>
+    </g>
+  </g>
+</svg>

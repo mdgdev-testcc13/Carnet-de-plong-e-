@@ -3,6 +3,13 @@ import type { Session, User } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabase'
 import { queryClient } from '@/lib/queryClient'
 import { claimCache, clearPersistedCache } from '@/lib/offline/persist'
+import { isLogoId, setLogo } from '@/lib/logos'
+
+/** Applique le logo enregistré dans le compte (choix fait sur un autre appareil). */
+function syncLogo(session: Session | null) {
+  const logo = session?.user.user_metadata?.logo
+  if (isLogoId(logo)) setLogo(logo)
+}
 
 /** Efface toutes les données mises en cache sur l'appareil (déconnexion, changement de compte). */
 async function wipeLocalData() {
@@ -37,12 +44,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!active) return
       if (claimCache(data.session?.user.id ?? null)) void wipeLocalData()
       setSession(data.session)
+      syncLogo(data.session)
       setLoading(false)
+      // Relit le compte au démarrage : un logo choisi sur un autre appareil s'applique aussitôt
+      if (data.session && navigator.onLine) {
+        void supabase.auth.getUser().then(({ data: fresh }) => {
+          const logo = fresh.user?.user_metadata?.logo
+          if (active && isLogoId(logo)) setLogo(logo)
+        })
+      }
     })
 
     const { data } = supabase.auth.onAuthStateChange((event, next) => {
       if (next && claimCache(next.user.id)) void wipeLocalData()
       setSession(next)
+      syncLogo(next)
       setLoading(false)
       if (event === 'PASSWORD_RECOVERY') setPasswordRecovery(true)
       if (event === 'SIGNED_OUT') void wipeLocalData()
