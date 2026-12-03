@@ -205,6 +205,10 @@ Le formulaire, la fiche de plongée, la page de validation et l'export CSV s'ada
 
 Les badges sont dans [`src/lib/badges.ts`](src/lib/badges.ts) (une règle par badge), les espèces suggérées dans [`src/lib/species.ts`](src/lib/species.ts).
 
+### Ajouter un club (avec son logo)
+
+Les clubs proposés dans *Profil › Club* sont déclarés dans [`src/lib/clubs.ts`](src/lib/clubs.ts). Pour en ajouter un, déposez son logo carré (fond blanc, environ 512 px, WebP ou PNG) dans `src/assets/clubs/`, puis ajoutez une entrée avec son nom court, son nom complet et ses autres écritures. Le logo n'apparaît que pour ce club : profil, couverture du passeport, plongées faites avec lui. Un club saisi librement s'affiche sans logo.
+
 ### Ajouter un logo au choix
 
 Les logos proposés dans *Profil › Apparence* sont déclarés dans [`src/lib/logos.ts`](src/lib/logos.ts). Pour en ajouter un, par exemple `requin` :

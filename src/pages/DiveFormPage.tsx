@@ -22,6 +22,9 @@ import type { ImportedDive } from '@/lib/importers'
 import type { ProfileInput } from '@/lib/diveService'
 import type { DiveEntry, DiveInput, DivePhoto, PassportStamp } from '@/lib/types'
 import { PhotoPicker } from '@/components/PhotoPicker'
+import { ClubLogo } from '@/components/ClubPicker'
+import { CLUBS, clubLabel, findClub } from '@/lib/clubs'
+import { useProfile } from '@/hooks/useProfile'
 import { StampRevealModal } from '@/components/StampRevealModal'
 import { CountrySelect } from '@/components/CountrySelect'
 import { SpeciesPicker } from '@/components/SpeciesPicker'
@@ -171,6 +174,18 @@ function DiveForm({ dive, photos, existingProfileSource }: { dive: DiveEntry | n
   const lastDive = previous[0]
   const knownSites = useMemo(() => [...new Map(previous.map((d) => [d.site_name, d])).values()], [previous])
   const recentSpecies = useMemo(() => buildAquarium(previous).map((a) => a.name), [previous])
+  const { data: userProfile } = useProfile()
+  // Club du profil en premier, puis les structures déjà utilisées, puis les clubs connus
+  const clubSuggestions = useMemo(() => {
+    const list = [userProfile?.club, ...previous.map((d) => d.dive_center), ...CLUBS.map(clubLabel)].filter((c): c is string => Boolean(c && c.trim()))
+    const seen = new Set<string>()
+    return list.filter((c) => {
+      const key = findClub(c)?.id ?? c.trim().toLowerCase()
+      if (seen.has(key)) return false
+      seen.add(key)
+      return true
+    }).slice(0, 4)
+  }, [userProfile?.club, previous])
   const usedCountries = useMemo(() => previous.map((d) => d.country_code).filter((c): c is string => Boolean(c)), [previous])
 
   const set = (key: keyof FormValues) => (value: string) => {
@@ -554,7 +569,35 @@ function DiveForm({ dive, photos, existingProfileSource }: { dive: DiveEntry | n
             </Field>
             <Field label="Club / structure" optional>
               {(p) => (
-                <Input {...p} maxLength={120} placeholder="ex. Club de plongée du Frioul" value={values.dive_center} onChange={(e) => set('dive_center')(e.target.value)} />
+                <>
+                  <Input {...p} maxLength={120} placeholder="ex. Club de plongée du Frioul" value={values.dive_center} onChange={(e) => set('dive_center')(e.target.value)} />
+                  {clubSuggestions.filter((c) => c !== values.dive_center).length > 0 && (
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {clubSuggestions
+                        .filter((c) => c !== values.dive_center)
+                        .map((c) => {
+                          const known = findClub(c)
+                          return (
+                            <button
+                              key={c}
+                              type="button"
+                              onClick={() => set('dive_center')(c)}
+                              className="inline-flex h-9 max-w-full items-center gap-2 rounded-full border border-slate-200 bg-white pr-3.5 pl-1 text-sm font-medium text-slate-700 hover:border-ocean-300 hover:bg-ocean-50"
+                            >
+                              {known ? (
+                                <ClubLogo logo={known.logo} className="size-7 rounded-full" />
+                              ) : (
+                                <span className="grid size-7 place-items-center rounded-full bg-slate-100 text-xs" aria-hidden>
+                                  🏠
+                                </span>
+                              )}
+                              <span className="truncate">{known ? known.name : c}</span>
+                            </button>
+                          )
+                        })}
+                    </div>
+                  )}
+                </>
               )}
             </Field>
           </div>

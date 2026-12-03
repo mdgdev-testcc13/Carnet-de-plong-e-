@@ -23,6 +23,7 @@ import { speciesEmoji } from '@/lib/species'
 import { formatNumber } from '@/lib/format'
 import { ProfileChart } from '@/components/charts/ProfileChart'
 import { ValidationSection } from '@/components/ValidationSection'
+import { findClub } from '@/lib/clubs'
 import { useSignedUrls } from '@/hooks/useSignedUrls'
 import { BUCKETS } from '@/lib/supabase'
 import { errorMessage } from '@/lib/errors'
@@ -224,7 +225,19 @@ export default function DiveDetailPage() {
             <section className="card p-5">
               <div className="flex flex-col gap-4">
                 {dive.buddy && <InfoRow icon={<Users className="size-5" />} label="Binôme / palanquée" value={dive.buddy} />}
-                {dive.dive_center && <InfoRow icon={<Building2 className="size-5" />} label="Club / structure" value={dive.dive_center} />}
+                {dive.dive_center && (
+                  <InfoRow
+                    icon={
+                      findClub(dive.dive_center) ? (
+                        <img src={findClub(dive.dive_center)!.logo} alt="" className="size-10 rounded-2xl bg-white object-contain ring-1 ring-slate-200" />
+                      ) : (
+                        <Building2 className="size-5" />
+                      )
+                    }
+                    label="Club / structure"
+                    value={dive.dive_center}
+                  />
+                )}
                 {dive.notes && (
                   <InfoRow
                     icon={<NotebookPen className="size-5" />}

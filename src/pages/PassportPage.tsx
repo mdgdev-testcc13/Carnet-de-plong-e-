@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router'
 import { ChevronRight, Fish, Plus, UserRound } from 'lucide-react'
 import { useAvatarUrl } from '@/hooks/useAvatar'
+import { findClub } from '@/lib/clubs'
 import { usePassport, useStamps } from '@/hooks/usePassport'
 import { useDiveLog } from '@/hooks/useDives'
 import { computeVisas } from '@/lib/visas'
@@ -86,6 +87,7 @@ export default function PassportPage() {
             <CoverField label="Délivré le" value={passport ? formatInstant(passport.issued_at) : '—'} />
           </dl>
         </div>
+        {profile?.club && <CoverClub name={profile.club} />}
         <div className="relative mt-6 grid grid-cols-3 border-t border-gold/25 pt-4 text-sm">
           <CoverCount label="Tampons" value={padNumber(count)} />
           <CoverCount label="Visas" value={padNumber(visas.length, 2)} />
@@ -302,6 +304,21 @@ function BadgesTab({ badges }: { badges: ReturnType<typeof evaluateBadges> }) {
         <span className="flex-1 font-semibold">Mon aquarium : la faune observée</span>
         <ChevronRight className="size-5 text-slate-300" aria-hidden />
       </Link>
+    </div>
+  )
+}
+
+/** Club du titulaire ; le logo n'apparaît que pour un club connu */
+function CoverClub({ name }: { name: string }) {
+  const club = findClub(name)
+  return (
+    <div className="relative mt-4 flex items-center gap-3">
+      {club && <img src={club.logo} alt={`Logo ${club.name}`} className="size-12 shrink-0 rounded-xl bg-white object-contain p-0.5" draggable={false} />}
+      <div className="min-w-0">
+        <p className="text-[10px] font-bold tracking-[0.2em] text-gold/60 uppercase">Club</p>
+        <p className="truncate text-[15px] text-gold">{club ? club.name : name}</p>
+        {club && <p className="truncate text-xs text-gold/70">{club.fullName}</p>}
+      </div>
     </div>
   )
 }

@@ -22,6 +22,7 @@ import { chooseLogo, useLogo } from '@/hooks/useLogo'
 import { DEFAULT_LOGO, LOGOS, type LogoId } from '@/lib/logos'
 import { cn } from '@/components/ui/cn'
 import { Avatar } from '@/components/Avatar'
+import { ClubPicker } from '@/components/ClubPicker'
 import { useAvatarPath, useUpdateAvatar } from '@/hooks/useAvatar'
 
 const LEVELS = ['Niveau 1', 'Niveau 2', 'Niveau 3', 'Niveau 4', 'Open Water', 'Advanced OW', 'Rescue', 'Moniteur']
@@ -97,8 +98,8 @@ function ProfileContent({ profile }: { profile: Profile | null }) {
           <Field label="Niveau / brevet principal" optional hint="Affiché sur la couverture de votre passeport.">
             {(p) => <ChipSelect id={p.id} options={LEVELS} value={level} onChange={setLevel} placeholder="ex. Guide de palanquée" />}
           </Field>
-          <Field label="Club" optional>
-            {(p) => <Input {...p} maxLength={120} value={club} onChange={(e) => setClub(e.target.value)} />}
+          <Field label="Club" optional hint="Choisissez votre club dans la liste ou saisissez son nom.">
+            {(p) => <ClubPicker id={p.id} value={club} onChange={setClub} />}
           </Field>
           <Button type="submit" loading={update.isPending} disabled={!dirty} className="self-start">
             Enregistrer
