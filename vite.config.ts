@@ -22,7 +22,7 @@ export default defineConfig(({ mode }) => {
         workbox: {
           globPatterns: ['**/*.{js,css,html,svg,png,woff,woff2,webmanifest}'],
           // Modules facultatifs et lourds (import .fit, export PDF) : chargés en ligne à la demande
-          globIgnores: ['**/fit-*.js', '**/jspdf*.js', '**/html2canvas*.js', '**/purify*.js', '**/index.es-*.js'],
+          globIgnores: ['**/fit-*.js', '**/jspdf*.js', '**/html2canvas*.js', '**/purify*.js', '**/index.es-*.js', '**/icons/*-192.png', '**/icons/*-512.png'],
           maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
           navigateFallback: 'index.html',
           cleanupOutdatedCaches: true,
