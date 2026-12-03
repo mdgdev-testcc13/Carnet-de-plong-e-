@@ -313,7 +313,7 @@ function CoverClub({ name }: { name: string }) {
   const club = findClub(name)
   return (
     <div className="relative mt-4 flex items-center gap-3">
-      {club && <img src={club.logo} alt={`Logo ${club.name}`} className="size-12 shrink-0 rounded-xl bg-white object-contain p-0.5" draggable={false} />}
+      {club && <img src={club.logo} alt={`Logo ${club.name}`} className="size-12 shrink-0 rounded-xl bg-paper object-contain p-0.5" draggable={false} />}
       <div className="min-w-0">
         <p className="text-[10px] font-bold tracking-[0.2em] text-gold/60 uppercase">Club</p>
         <p className="truncate text-[15px] text-gold">{club ? club.name : name}</p>

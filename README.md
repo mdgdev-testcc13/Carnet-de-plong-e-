@@ -207,7 +207,7 @@ Les badges sont dans [`src/lib/badges.ts`](src/lib/badges.ts) (une règle par ba
 
 ### Ajouter un club (avec son logo)
 
-Les clubs proposés dans *Profil › Club* sont déclarés dans [`src/lib/clubs.ts`](src/lib/clubs.ts). Pour en ajouter un, déposez son logo carré (fond blanc, environ 512 px, WebP ou PNG) dans `src/assets/clubs/`, puis ajoutez une entrée avec son nom court, son nom complet et ses autres écritures. Le logo n'apparaît que pour ce club : profil, couverture du passeport, plongées faites avec lui. Un club saisi librement s'affiche sans logo.
+Les clubs proposés dans *Profil › Club* sont déclarés dans [`src/lib/clubs.ts`](src/lib/clubs.ts). Pour en ajouter un, déposez son logo carré, de préférence **sans fond** (PNG ou WebP transparent, environ 512 px), dans `src/assets/clubs/`, puis ajoutez une entrée avec son nom court, son nom complet et ses autres écritures. Le logo n'apparaît que pour ce club : profil, couverture du passeport, plongées faites avec lui. Un club saisi librement s'affiche sans logo.
 
 ### Ajouter un logo au choix
 

@@ -1,7 +1,8 @@
 /**
  * Clubs connus, avec leur logo. On peut toujours saisir un autre club librement :
  * le logo n'apparaît que pour un club de cette liste.
- * ➜ Pour ajouter un club : déposez son logo carré dans src/assets/clubs/ et ajoutez une entrée.
+ * ➜ Pour ajouter un club : déposez son logo carré, idéalement sans fond (PNG/WebP transparent),
+ *   dans src/assets/clubs/ et ajoutez une entrée.
  */
 import jlCsbLogo from '@/assets/clubs/jl-csb.webp'
 

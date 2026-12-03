@@ -229,7 +229,7 @@ export default function DiveDetailPage() {
                   <InfoRow
                     icon={
                       findClub(dive.dive_center) ? (
-                        <img src={findClub(dive.dive_center)!.logo} alt="" className="size-10 rounded-2xl bg-white object-contain ring-1 ring-slate-200" />
+                        <img src={findClub(dive.dive_center)!.logo} alt="" className="size-10 object-contain" />
                       ) : (
                         <Building2 className="size-5" />
                       )

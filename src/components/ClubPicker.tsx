@@ -3,9 +3,19 @@ import { Check, Pencil } from 'lucide-react'
 import { CLUBS, clubLabel, findClub } from '@/lib/clubs'
 import { cn } from './ui/cn'
 
-/** Logo d'un club connu (sur fond blanc, quel que soit le décor). */
-export function ClubLogo({ logo, className }: { logo: string; className?: string }) {
-  return <img src={logo} alt="" className={cn('shrink-0 rounded-xl bg-white object-contain ring-1 ring-slate-200', className)} draggable={false} />
+/**
+ * Logo d'un club connu (image transparente). Sur un fond foncé, `onDark` ajoute
+ * un support couleur papier pour que les parties noires restent lisibles.
+ */
+export function ClubLogo({ logo, className, onDark }: { logo: string; className?: string; onDark?: boolean }) {
+  return (
+    <img
+      src={logo}
+      alt=""
+      className={cn('shrink-0 object-contain', onDark && 'rounded-xl bg-paper p-0.5', className)}
+      draggable={false}
+    />
+  )
 }
 
 type Props = { id?: string; value: string; onChange: (value: string) => void }

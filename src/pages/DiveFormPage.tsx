@@ -585,7 +585,7 @@ function DiveForm({ dive, photos, existingProfileSource }: { dive: DiveEntry | n
                               className="inline-flex h-9 max-w-full items-center gap-2 rounded-full border border-slate-200 bg-white pr-3.5 pl-1 text-sm font-medium text-slate-700 hover:border-ocean-300 hover:bg-ocean-50"
                             >
                               {known ? (
-                                <ClubLogo logo={known.logo} className="size-7 rounded-full" />
+                                <ClubLogo logo={known.logo} className="size-7" />
                               ) : (
                                 <span className="grid size-7 place-items-center rounded-full bg-slate-100 text-xs" aria-hidden>
                                   🏠
