@@ -49,7 +49,8 @@ L'architecture détaillée (schéma SQL, RLS, Storage, tampons, hors ligne, vali
 2. **Base de données** : dans *SQL Editor › New query*, exécutez **dans l'ordre** :
    1. [`supabase/migrations/20261202000000_init.sql`](supabase/migrations/20261202000000_init.sql) : tables, RLS, tampons, statistiques, buckets Storage ;
    2. [`supabase/migrations/20261202100000_features.sql`](supabase/migrations/20261202100000_features.sql) : pays, faune, profils, validation moniteur, rappels, suppression de compte ;
-   3. [`supabase/migrations/20261203100000_logbook_plus.sql`](supabase/migrations/20261203100000_logbook_plus.sql) : historique, note, fiche d'urgence, matériel, objectifs de formation, sites favoris, binômes et partage.
+   3. [`supabase/migrations/20261203100000_logbook_plus.sql`](supabase/migrations/20261203100000_logbook_plus.sql) : historique, note, fiche d'urgence, matériel, objectifs de formation, sites favoris, binômes et partage ;
+   4. [`supabase/migrations/20261206100000_admin_stats.sql`](supabase/migrations/20261206100000_admin_stats.sql) : statistiques du site réservées à l'administrateur.
 
    Les scripts peuvent être relancés sans risque.
 3. **Authentification** : *Authentication › URL Configuration*
@@ -155,6 +156,20 @@ Le service d'e-mail par défaut de Supabase n'envoie **qu'aux membres de l'équi
 
 - **Pour quelques proches, sans rien configurer** : créez leur compte vous-même dans *Authentication › Users › Add user › Create new user*, avec un mot de passe et « Auto Confirm User » coché. Ils peuvent se connecter tout de suite. En cas d'oubli, changez leur mot de passe au même endroit.
 - **Pour des inscriptions libres** : branchez un SMTP dans *Authentication › Emails › SMTP Settings*, par exemple Resend : hôte `smtp.resend.com`, port `465`, utilisateur `resend`, mot de passe = votre clé API. L'expéditeur doit être une adresse d'un **domaine vérifié** chez Resend (un nom de domaine coûte une dizaine d'euros par an). Ajustez ensuite la limite d'envoi dans *Authentication › Rate Limits*.
+
+### Statistiques du site (administrateur)
+
+Une page *Plus › Statistiques du site* affiche des chiffres globaux : comptes créés, comptes actifs, plongées enregistrées, inscriptions par mois, fonctions utilisées et **espace occupé** par rapport aux limites de l'offre gratuite. Elle ne montre ni e-mail ni contenu de carnet.
+
+Elle n'apparaît que pour les comptes listés dans la table `app_admins`. Pour vous y ajouter, exécutez une fois dans le *SQL Editor* :
+
+```sql
+insert into public.app_admins (user_id)
+select id from auth.users where email = 'vous@exemple.fr'
+on conflict do nothing;
+```
+
+Personne ne peut s'ajouter depuis l'application : la table n'est modifiable que depuis le tableau de bord Supabase, et la base refuse les statistiques à tout autre compte.
 
 ### Limites de l'offre gratuite de Supabase
 

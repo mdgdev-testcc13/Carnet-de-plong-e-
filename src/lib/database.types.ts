@@ -546,6 +546,14 @@ export type Database = {
         Args: { p_share_id: string; p_accept: boolean }
         Returns: string | null
       }
+      is_app_admin: {
+        Args: never
+        Returns: boolean
+      }
+      admin_stats: {
+        Args: never
+        Returns: Json
+      }
     }
     Enums: {
       [_ in never]: never

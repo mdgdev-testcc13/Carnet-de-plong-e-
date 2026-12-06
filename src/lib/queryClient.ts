@@ -34,6 +34,8 @@ export const qk = {
   favorites: ['favorites'] as const,
   buddies: ['buddies'] as const,
   shares: ['shares'] as const,
+  isAdmin: ['admin', 'is'] as const,
+  adminStats: ['admin', 'stats'] as const,
   signed: (bucket: string, paths: string[]) => ['signed', bucket, ...paths] as const,
 }
 

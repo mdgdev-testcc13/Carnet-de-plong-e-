@@ -147,3 +147,28 @@ export type DiveShare = Omit<Tables['dive_shares']['Row'], 'snapshot' | 'status'
   snapshot: DiveShareSnapshot
   status: 'pending' | 'accepted' | 'declined'
 }
+
+/** Chiffres globaux du site (fonction `admin_stats`, réservée à l'administrateur) */
+export type MonthCount = { month: string; count: number }
+export type AdminStats = {
+  generated_at: string
+  users: { total: number; confirmed: number; new_7d: number; new_30d: number; active_7d: number; active_30d: number; with_dives: number }
+  dives: { total: number; minutes: number; new_7d: number; new_30d: number; max_depth: number | null; prior: number }
+  usage: {
+    photos: number
+    documents: number
+    gear: number
+    skills: number
+    favorites: number
+    emergency_cards: number
+    buddy_links: number
+    shares_accepted: number
+    validations_signed: number
+    computer_profiles: number
+  }
+  signups_by_month: MonthCount[]
+  dives_by_month: MonthCount[]
+  levels: { label: string; count: number }[]
+  countries: { code: string; count: number }[]
+  storage: { database_bytes: number; buckets: { bucket: string; count: number; bytes: number }[] }
+}

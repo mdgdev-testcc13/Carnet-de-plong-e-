@@ -1,17 +1,19 @@
 import { NavLink, Link } from 'react-router'
 import { LogOut, Plus } from 'lucide-react'
-import { NAV_GROUPS, SIDEBAR_MAIN, type NavItem } from './nav'
+import { navGroups, SIDEBAR_MAIN, type NavItem } from './nav'
 import { Logo } from '../Brand'
 import { cn } from '../ui/cn'
 import { Avatar } from '../Avatar'
 import { useAuth } from '@/hooks/useAuth'
 import { useDisplayName, useProfile } from '@/hooks/useProfile'
+import { useIsAdmin } from '@/hooks/useAdmin'
 
 /** Navigation latérale (ordinateur / tablette paysage). */
 export function Sidebar() {
   const { signOut } = useAuth()
   const name = useDisplayName()
   const { data: profile } = useProfile()
+  const isAdmin = useIsAdmin().data === true
 
   return (
     <aside className="sticky top-0 hidden h-dvh w-72 shrink-0 flex-col border-r border-slate-200/70 bg-white/70 px-5 py-6 backdrop-blur lg:flex">
@@ -35,7 +37,7 @@ export function Sidebar() {
         {SIDEBAR_MAIN.map((item) => (
           <SideLink key={item.to} {...item} />
         ))}
-        {NAV_GROUPS.map((group) => (
+        {navGroups(isAdmin).map((group) => (
           <div key={group.label} className="mt-4 flex flex-col gap-0.5">
             <p className="px-3.5 pb-1 text-[11px] font-bold tracking-wider text-slate-400 uppercase">{group.label}</p>
             {group.items.map((item) => (

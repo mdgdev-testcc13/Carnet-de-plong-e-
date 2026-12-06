@@ -45,7 +45,8 @@ flowchart LR
 │   ├── migrations/
 │   │   ├── 20261202000000_init.sql      tables, RLS, triggers de tampons, vues, buckets
 │   │   ├── 20261202100000_features.sql  pays/faune, profils, validation, rappels, suppression de compte
-│   │   └── 20261203100000_logbook_plus.sql  historique, note, urgence, matériel, formation, favoris, binômes
+│   │   ├── 20261203100000_logbook_plus.sql  historique, note, urgence, matériel, formation, favoris, binômes
+│   │   └── 20261206100000_admin_stats.sql   statistiques du site (administrateur)
 │   ├── functions/expiry-reminders/      Edge Function des rappels e-mail (+ tests)
 │   ├── templates/                       e-mails d'authentification en français
 │   ├── tests/                           tests SQL (PostgreSQL local + bouchons Supabase)
@@ -95,6 +96,7 @@ flowchart LR
 │   │   ├── useFavorites.ts        sites favoris + notes
 │   │   ├── useBuddies.ts          binômes liés, plongées partagées
 │   │   ├── useTheme.ts            choix du thème, synchronisé avec le compte
+│   │   ├── useAdmin.ts            rôle administrateur, statistiques du site
 │   │   ├── useSignedUrls.ts       URL temporaires des fichiers privés
 │   │   ├── useRealtimeSync.ts     synchronisation multi-appareils
 │   │   ├── useOutbox.ts           plongées en attente + envoi automatique
@@ -133,6 +135,7 @@ flowchart LR
 │       ├── EmergencyPage.tsx      fiche d'urgence hors ligne
 │       ├── GearPage.tsx · TrainingPage.tsx · BuddiesPage.tsx
 │       ├── ChecklistPage.tsx · NitroxPage.tsx · SitesPage.tsx
+│       ├── AdminPage.tsx          statistiques du site (administrateur uniquement)
 │       └── ProfilePage.tsx        profil, apparence, export, mot de passe, déconnexion
 ├── .env.example                   variables à renseigner (jamais de secret versionné)
 ├── vercel.json                    réécritures SPA pour Vercel
@@ -456,3 +459,9 @@ Calculs côté client, sans réseau, testés dans `safety.test.ts`, `nitrox.test
 - **Prérogatives** : profondeurs encadré / autonome par niveau (Code du sport, standards PADI / CMAS). L'alerte n'apparaît que si le rôle indiqué est « Autonome » ou « Guide de palanquée » et dépasse la limite.
 
 L'interface rappelle que ces repères ne remplacent ni l'ordinateur ni la formation.
+
+## 13. Statistiques du site (administrateur)
+
+- `app_admins (user_id)` : RLS activée, **aucune politique ni aucun droit** pour `anon` et `authenticated`. La liste ne se modifie que depuis le tableau de bord Supabase.
+- `is_app_admin()` indique au client s'il doit afficher le lien du menu. Ce n'est qu'un affichage : la vraie barrière est côté base.
+- `admin_stats()` (`SECURITY DEFINER`) lève l'erreur `42501` pour tout compte absent de `app_admins`. Elle renvoie un JSON d'agrégats uniquement : comptes, activité, plongées par mois, niveaux, pays, compteurs par fonction, taille de la base (`pg_database_size`) et des fichiers (somme de `storage.objects.metadata.size` par bucket). Aucun e-mail ni aucun nom n'en sort ; le test `40_admin_stats.sql` le vérifie.

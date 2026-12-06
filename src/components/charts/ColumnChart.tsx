@@ -29,6 +29,8 @@ export function ColumnChart({ data, valueLabel, format = String, height = 180, l
   const barW = Math.min(24, band - 2)
   const y = (v: number) => pad.top + innerH - (v / top) * innerH
   const peak = data.reduce((best, d, i) => (d.value > (data[best]?.value ?? -1) ? i : best), 0)
+  // Étiquettes espacées si les colonnes sont étroites (mobile), en gardant toujours la plus récente
+  const every = Math.max(labelEvery, Math.ceil(30 / Math.max(1, band)))
 
   return (
     <div ref={ref} className="relative">
@@ -57,7 +59,7 @@ export function ColumnChart({ data, valueLabel, format = String, height = 180, l
                   {format(d.value)}
                 </text>
               )}
-              {i % labelEvery === 0 && (
+              {(data.length - 1 - i) % every === 0 && (
                 <text x={cx} y={height - 6} textAnchor="middle" fontSize={11} fill={CHART.axisText}>
                   {d.label}
                 </text>

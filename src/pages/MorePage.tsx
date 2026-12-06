@@ -1,17 +1,19 @@
 import { Link } from 'react-router'
 import { ChevronRight } from 'lucide-react'
-import { NAV_GROUPS } from '@/components/layout/nav'
+import { navGroups } from '@/components/layout/nav'
 import { useIncomingShares } from '@/hooks/useBuddies'
+import { useIsAdmin } from '@/hooks/useAdmin'
 import { PageHeader, SectionTitle } from '@/components/ui/PageHeader'
 import { cn } from '@/components/ui/cn'
 
 export default function MorePage() {
   const shares = useIncomingShares()
   const pending = shares.data?.length ?? 0
+  const isAdmin = useIsAdmin().data === true
   return (
     <div className="flex flex-col gap-6 animate-fade-up">
       <PageHeader title="Plus" />
-      {NAV_GROUPS.map((group) => (
+      {navGroups(isAdmin).map((group) => (
         <section key={group.label}>
           <SectionTitle>{group.label}</SectionTitle>
           <ul className="card divide-y divide-slate-100 overflow-hidden">
@@ -21,7 +23,11 @@ export default function MorePage() {
                   <span
                     className={cn(
                       'grid size-10 shrink-0 place-items-center rounded-2xl',
-                      to === '/emergency' ? 'bg-rose-50 text-rose-600' : 'bg-ocean-50 text-ocean-600',
+                      to === '/emergency'
+                        ? 'bg-rose-50 text-rose-600'
+                        : to === '/admin'
+                          ? 'bg-indigo-50 text-indigo-600'
+                          : 'bg-ocean-50 text-ocean-600',
                     )}
                   >
                     <Icon className="size-5" aria-hidden />

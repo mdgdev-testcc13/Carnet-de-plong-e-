@@ -80,6 +80,10 @@ jobs:
           grep -qE 'Remontée assistée \| Jean Moniteur' sql.log
           grep -qE '^ Planier +\| Alice' sql.log
           grep -q "20261203100000_logbook_plus.sql (passage 2) : OK" sql.log
+          # migration 4 : statistiques réservées à l'administrateur, sans aucun e-mail
+          grep -q "20261206100000_admin_stats.sql (passage 2) : OK" sql.log
+          grep -q "bob_admin=false" sql.log
+          grep -q "admin_stats=t,3,2,1,1,1,42,12,3,FR,500000,t,t" sql.log
 
   deploy:
     name: Déployer sur GitHub Pages

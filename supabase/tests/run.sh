@@ -25,3 +25,6 @@ echo "--- 20_features.sql"; psql -h "$DIR" -p 54329 -U postgres -d carnet2 -f "$
 "${P[@]}" -c 'create database carnet3'; "${P[@]}" -d carnet3 -f "$HERE/00_supabase_stubs.sql" 2>/dev/null
 for f in "$HERE"/../migrations/*.sql; do "${P[@]}" -d carnet3 -f "$f" >/dev/null; done
 echo "--- 30_logbook_plus.sql"; psql -h "$DIR" -p 54329 -U postgres -d carnet3 -f "$HERE/30_logbook_plus.sql" 2>&1 | grep -v -E '^(SET|RESET|INSERT|UPDATE|DELETE)' || true
+"${P[@]}" -c 'create database carnet4'; "${P[@]}" -d carnet4 -f "$HERE/00_supabase_stubs.sql" 2>/dev/null
+for f in "$HERE"/../migrations/*.sql; do "${P[@]}" -d carnet4 -f "$f" >/dev/null; done
+echo "--- 40_admin_stats.sql"; psql -h "$DIR" -p 54329 -U postgres -d carnet4 -f "$HERE/40_admin_stats.sql" 2>&1 | grep -v -E '^(SET|RESET|INSERT|UPDATE|DELETE)' || true

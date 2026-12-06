@@ -31,6 +31,7 @@ const ChecklistPage = lazy(pages.ChecklistPage)
 const ImportPage = lazy(pages.ImportPage)
 const NitroxPage = lazy(pages.NitroxPage)
 const SitesPage = lazy(pages.SitesPage)
+const AdminPage = lazy(pages.AdminPage)
 // Page publique : le moniteur signe sans compte
 const ValidatePage = lazy(pages.ValidatePage)
 
@@ -82,6 +83,7 @@ export function AppRoutes() {
           <Route path="import" element={<ImportPage />} />
           <Route path="nitrox" element={<NitroxPage />} />
           <Route path="sites" element={<SitesPage />} />
+          <Route path="admin" element={<AdminPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>

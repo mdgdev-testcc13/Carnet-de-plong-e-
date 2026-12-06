@@ -25,6 +25,7 @@ export const pages = {
   ImportPage: () => import('@/pages/ImportPage'),
   NitroxPage: () => import('@/pages/NitroxPage'),
   SitesPage: () => import('@/pages/SitesPage'),
+  AdminPage: () => import('@/pages/AdminPage'),
 }
 
 /** Précharge toutes les pages en arrière-plan : elles restent disponibles hors ligne. */

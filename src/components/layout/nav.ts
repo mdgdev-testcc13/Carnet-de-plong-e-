@@ -11,6 +11,7 @@ import {
   LayoutGrid,
   Map,
   MapPin,
+  ShieldCheck,
   Siren,
   Stamp,
   UserRound,
@@ -67,3 +68,14 @@ export const SIDEBAR_MAIN: NavItem[] = [
   { to: '/dives', label: 'Carnet', icon: BookOpen, end: true },
   { to: '/passport', label: 'Passeport', icon: Stamp },
 ]
+
+/** Section réservée à l'administrateur (affichée seulement si `is_app_admin()` est vrai) */
+export const ADMIN_GROUP: { label: string; items: NavItem[] } = {
+  label: 'Administration',
+  items: [{ to: '/admin', label: 'Statistiques du site', icon: ShieldCheck, hint: 'Inscriptions, activité, espace utilisé' }],
+}
+
+/** Groupes du menu « Plus » et de la barre latérale, selon le rôle */
+export function navGroups(isAdmin: boolean) {
+  return isAdmin ? [...NAV_GROUPS, ADMIN_GROUP] : NAV_GROUPS
+}
